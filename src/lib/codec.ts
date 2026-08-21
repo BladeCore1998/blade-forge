@@ -39,7 +39,7 @@ export function convertCodec(mode: CodecMode, direction: CodecDirection, value: 
     }
 
     if (mode === 'url') {
-      return { ok: true, value: direction === 'encode' ? encodeURIComponent(value) : decodeURIComponent(value) }
+      return { ok: true, value: direction === 'encode' ? encodeURI(value) : decodeURIComponent(value) }
     }
 
     if (mode === 'unicode') {

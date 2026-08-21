@@ -13,6 +13,10 @@ describe('convertCodec', () => {
 
   it('converts URL components and rejects malformed escapes', () => {
     expect(convertCodec('url', 'encode', 'a b')).toEqual({ ok: true, value: 'a%20b' })
+    expect(convertCodec('url', 'encode', 'https://blade.example/tools?q=hello world')).toEqual({
+      ok: true,
+      value: 'https://blade.example/tools?q=hello%20world',
+    })
     expect(convertCodec('url', 'decode', '%E0%A4%A').ok).toBe(false)
   })
 
