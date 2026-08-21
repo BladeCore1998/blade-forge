@@ -8,6 +8,8 @@ html {
 }
 
 body {
+  background: var(--surface);
+  color: var(--ink);
   margin: 0;
 }
 
@@ -16,4 +18,8 @@ input,
 select,
 textarea {
   font: inherit;
+}
+
+button {
+  cursor: pointer;
 }

@@ -1,5 +1,22 @@
 :root {
-  color: #edf3ee;
-  background: #101312;
+  --surface: #101312;
+  --surface-raised: #181d1a;
+  --ink: #edf3ee;
+  --muted: #9aa59c;
+  --line: #304038;
+  --acid: #c9f84a;
+  --electric: #49c7ff;
+  --danger: #ff7b72;
+  --radius: 8px;
+  color: var(--ink);
+  background: var(--surface);
   font-family: Inter, "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
 }
