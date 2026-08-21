@@ -1,4 +1,7 @@
 :root {
+  --font-ui: "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+  --font-display: Bahnschrift, "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+  --font-mono: "Cascadia Mono", Consolas, monospace;
   --surface: #101312;
   --surface-raised: #181d1a;
   --ink: #edf3ee;
@@ -10,7 +13,8 @@
   --radius: 8px;
   color: var(--ink);
   background: var(--surface);
-  font-family: Inter, "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-family: var(--font-ui);
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 @media (prefers-reduced-motion: reduce) {

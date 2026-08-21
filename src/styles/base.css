@@ -20,6 +20,14 @@ textarea {
   font: inherit;
 }
 
+h1,
+h2,
+h3,
+select,
+button {
+  font-family: var(--font-display);
+}
+
 button {
   cursor: pointer;
 }

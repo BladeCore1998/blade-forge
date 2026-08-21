@@ -1,0 +1,10 @@
+.git
+.gitignore
+.vscode
+node_modules
+dist
+playwright-report
+test-results
+output
+.superpowers
+*.log

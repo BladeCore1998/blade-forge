@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import AppHeader from './AppHeader.vue'
+import SiteComplianceFooter from './SiteComplianceFooter.vue'
 
 defineProps<{ title: string; description: string }>()
 </script>
@@ -16,12 +17,14 @@ defineProps<{ title: string; description: string }>()
       </div>
       <slot />
     </main>
+    <SiteComplianceFooter class="tool-compliance" />
   </div>
 </template>
 
 <style scoped>
-.tool-page { min-height: 100vh; }
-.tool-shell { margin: 0 auto; max-width: 1440px; padding: clamp(40px, 6vw, 88px) clamp(20px, 5vw, 72px) 72px; }
+.tool-page { display: flex; flex-direction: column; min-height: 100vh; }
+.tool-shell { flex: 1; margin: 0 auto; max-width: 1440px; padding: clamp(40px, 6vw, 88px) clamp(20px, 5vw, 72px) 72px; width: 100%; }
+.tool-compliance { margin: 0 clamp(20px, 5vw, 72px) 30px; }
 .tool-heading { border-bottom: 1px solid var(--line); margin-bottom: 34px; padding-bottom: 26px; }
 .eyebrow { color: var(--acid); font-family: Consolas, monospace; font-size: 0.72rem; letter-spacing: 0.08em; margin: 0 0 12px; }
 h1 { font-size: clamp(2rem, 4vw, 3.7rem); margin: 0; }

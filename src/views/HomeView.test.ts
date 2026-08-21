@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import HomeView from './HomeView.vue'
 
 describe('HomeView', () => {
-  it('shows only the available launch units and collaboration channels', () => {
+  it('shows only the available launch units and streamlined contact channels', () => {
     const wrapper = mount(HomeView, {
       global: { stubs: { RouterLink: { template: '<a><slot /></a>' } } },
     })
@@ -11,6 +11,22 @@ describe('HomeView', () => {
     expect(wrapper.text()).toContain('编解码工作台')
     expect(wrapper.text()).toContain('JSON 对比检查器')
     expect(wrapper.text()).not.toContain('md2docx')
+    expect(wrapper.text()).not.toContain('认识 Blade Core')
+    expect(wrapper.text()).not.toContain('DEVELOPER LABORATORY')
+    expect(wrapper.text()).not.toContain('EXPERIMENT UNITS')
+    expect(wrapper.text()).not.toContain('BLADE CORE / 03')
+    expect(wrapper.text()).not.toContain('发起协作')
+    expect(wrapper.text()).not.toContain('在线可用')
+    expect(wrapper.find('.tags').exists()).toBe(false)
+    expect(wrapper.get('.author-label').text()).toBe('关于作者')
     expect(wrapper.text()).toContain('bladecore@foxmail.com')
+    expect(wrapper.get('a[aria-label="GitHub"]').attributes('href')).toBe('https://github.com/BladeCore1998')
+    expect(wrapper.get('.site-compliance').text()).toBe('鲁ICP备XXXXXXXX号-X（备案办理中）')
+    expect(wrapper.get('.site-compliance a').attributes('href')).toBe('https://beian.miit.gov.cn/')
+    expect(wrapper.get('.footer-tail').text()).toBe('鲁ICP备XXXXXXXX号-X（备案办理中）')
+    expect(wrapper.get('.footer-tail').text()).not.toContain('Blade Forge / Blade Core')
+    expect(wrapper.get('#experiments h2').text()).toBe('实验单元')
+    expect(wrapper.find('.section-heading > p').exists()).toBe(false)
+    expect(wrapper.find('.blade-forge-scene').exists()).toBe(true)
   })
 })
