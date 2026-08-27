@@ -1,155 +1,155 @@
 # Blade Forge
 
-## Additional Language
+## 补充术语
 
-**Current launch scope**:
-The initial experiment-unit grid contains the Codec Workbench and JSON Diff Inspector. `md2docx` is a deferred candidate for an in-site, frontend-only rebuild and is not an external-project card in the launch scope.
-_Avoid_: Premature external project card, implied availability
+**当前首发范围**：
+首版实验单元网格包含 Codec Workbench 和 JSON Diff Inspector。`md2docx` 是计划在站内以纯前端方式重建的候选项，当前首发范围中不作为外部项目卡片展示。
+_避免_：过早展示外部项目卡片、暗示功能已可用
 
-**Available experiment unit**:
-An experiment unit whose route is ready for visitor use. Every unit shown in the launch grid uses the `Online` status; deferred candidates are not shown as placeholder cards.
-_Avoid_: Coming-soon card, implied availability
+**可用实验单元**：
+路由已准备就绪、访客可直接使用的实验单元。首发网格中展示的每个单元均使用 `Online` 状态；暂缓候选项不以占位卡片展示。
+_避免_：即将推出卡片、暗示功能已可用
 
-**Hero actions**:
-The immersive lab bench uses `Enter Experiment Units` as its primary action, smoothly scrolling to the immediately following experiment-unit grid. A visually secondary `Meet Blade Core` action moves to the About section.
-_Avoid_: External primary action, route jump for on-page discovery
+**首屏操作**：
+沉浸式实验台以 `Enter Experiment Units` 作为主要操作，平滑滚动至紧随其后的实验单元网格；视觉权重更低的 `Meet Blade Core` 操作会移至关于区域。
+_避免_：外部链接作为主要操作、站内探索时跳转路由
 
-**Three-section home**:
-The launch homepage combines an immersive lab bench, an experiment-unit grid, and a collaboration footer. A visitor can understand Blade Core, enter an experiment or project, and find a contact path in one continuous scroll.
-_Avoid_: Multi-level portal, resume-style long page
+**三段式首页**：
+首发首页由沉浸式实验台、实验单元网格和协作页脚构成。访客可在一次连续滚动中了解 Blade Core、进入实验或项目，并找到联系渠道。
+_避免_：多层门户、履历式长页面
 
-**Compliance information area**:
-A configurable area in the collaboration footer reserved for a future filing number and its official link. It remains absent until the real information is supplied.
-_Avoid_: Hero notice, hard-coded filing number
+**合规信息区域**：
+协作页脚中预留的可配置区域，用于未来展示备案号及其官方链接。在提供真实信息前，该区域保持不显示。
+_避免_：首屏提示、硬编码备案号
 
-**Main-site compliance configuration**:
-The Blade Forge main-site configuration owns whether the compliance information area is shown and supplies its filing text and official link. Nginx only serves the static application and does not provide compliance-content configuration.
-_Avoid_: Per-tool filing configuration, deployment-server content configuration
+**主站合规配置**：
+Blade Forge 主站配置负责决定是否显示合规信息区域，并提供备案文本与官方链接。Nginx 仅服务静态应用，不提供合规内容配置。
+_避免_：按工具配置备案信息、由部署服务器配置内容
 
-**Minimal fixed navigation**:
-The main site's persistent navigation: `Blade Forge` on the left; experiment units, About Blade Core, and a GitHub icon on the right. Tool routes provide a clear route back to the main site.
-_Avoid_: Multi-level menu, navigation-heavy hero
+**极简固定导航**：
+主站常驻导航：左侧为 `Blade Forge`，右侧为实验单元、关于 Blade Core 和 GitHub 图标。工具路由提供清晰的返回主站入口。
+_避免_：多级菜单、导航负担过重的首屏
 
-**Shared tool shell**:
-The visual frame shared by all in-site tool routes: a `Back to Blade Forge` navigation action, tool name, and a statement that processing happens locally in the browser. Each tool owns the content and state inside this frame.
-_Avoid_: Embedded tool in the home page, shared tool-state store
+**共享工具壳层**：
+所有站内工具路由共用的视觉框架：包含 `Back to Blade Forge` 导航操作、工具名称，以及“处理在浏览器本地完成”的说明。每个工具在此框架内独立拥有内容与状态。
+_避免_：在首页嵌入工具、共享工具状态存储
 
-**Responsive workbench flow**:
-On desktop, tool input and output can use a side-by-side layout. On narrow screens, they stack vertically with input before output and stable-height conversion controls, preserving readability for long text and JSON.
-_Avoid_: Compressed two-column mobile layout, overflowing controls
+**响应式工作台流**：
+桌面端的工具输入与输出可并排布局；窄屏设备上按输入在前、输出在后的顺序纵向堆叠，并保持稳定高度的转换控件，以保障长文本和 JSON 的可读性。
+_避免_：在移动端压缩双栏布局、控件溢出
 
-**Reduced-motion lab**:
-The immersive lab bench uses restrained looping grid, scan-line, and data-flow motion. When a visitor requests reduced motion at the system level, these effects become static without changing access to content or controls.
-_Avoid_: Motion-only information, unbounded animation
+**低动态实验台**：
+沉浸式实验台使用克制的循环网格、扫描线和数据流动效。当访客在系统层面请求减少动态效果时，这些效果转为静态，不影响内容和控件的访问。
+_避免_：仅靠动效传达信息、无边界的动画
 
-**Static Nginx deployment**:
-Blade Forge is deployed as UTF-8 static frontend assets served by Nginx. The launch architecture has no application backend.
-_Avoid_: Required server-side processing, non-UTF-8 project files
+**静态 Nginx 部署**：
+Blade Forge 以由 Nginx 服务的 UTF-8 静态前端资源形式部署。首发架构不包含应用后端。
+_避免_：必需的服务端处理、非 UTF-8 项目文件
 
-**Main-site technology stack**:
-Blade Forge is implemented with Vue 3, TypeScript, Vite, and pnpm, producing typed static frontend assets for Nginx.
-_Avoid_: Untyped application logic, required application backend
+**主站技术栈**：
+Blade Forge 使用 Vue 3、TypeScript、Vite 和 pnpm 实现，构建出由 Nginx 服务的类型化静态前端资源。
+_避免_：无类型的应用逻辑、必需的应用后端
 
-**History-route deployment**:
-The main site owns `/`, and its experiment units use stable `/tools/*` history routes, including `/tools/codec` and `/tools/json-diff`. Nginx serves static assets and falls back unknown main-site application routes to `index.html`; future independent contexts claim their own root-level prefix and can be served by a dedicated application or reverse-proxied service.
-_Avoid_: Hash-only route, route URLs coupled to deployment details
+**History 路由部署**：
+主站拥有 `/`，实验单元使用稳定的 `/tools/*` History 路由，包括 `/tools/codec` 和 `/tools/json-diff`。Nginx 服务静态资源，并将未知的主站应用路由回退至 `index.html`；未来独立上下文拥有自己的根级前缀，可由独立应用服务或反向代理服务。
+_避免_：仅使用 Hash 路由、路由 URL 依赖部署细节
 
-**Independent service context**:
-A future bounded application or service that is not part of the Blade Forge main-site context. It owns a direct root-level prefix such as `/agent`, `/knowledge`, or `/workspace`, rather than living beneath a generic `/services` prefix.
-_Avoid_: `/services/<name>` wrapper, main-site feature namespace
+**独立服务上下文**：
+未来可能出现的、与 Blade Forge 主站上下文分离的边界明确的应用或服务。它拥有诸如 `/agent`、`/knowledge` 或 `/workspace` 的直接根级前缀，而不是置于通用 `/services` 前缀之下。
+_避免_：`/services/<name>` 包装层、主站功能命名空间
 
-**Discoverable independent context**:
-An independent service context that is already accessible and relevant to Blade Core's technical direction. Blade Forge may show it as an experiment unit, but owns only its discovery metadata and outbound navigation, never its internal navigation, data, or state.
-_Avoid_: Unavailable context card, centrally managed service state
+**可发现的独立上下文**：
+已经可访问且与 Blade Core 技术方向相关的独立服务上下文。Blade Forge 可以将其展示为实验单元，但仅拥有其发现元数据和外部导航，不拥有其内部导航、数据或状态。
+_避免_：不可用的上下文卡片、集中管理服务状态
 
-**Independent return link**:
-The integration affordance required of a discoverable independent context: it mounts the Blade Forge global top navigation, including a clear route back to the main site. Its visual language, internal navigation, and state model remain independent; a service may use a side navigation for its own workflows.
-_Avoid_: Isolated service without global return path, centrally controlled service state
+**独立返回链接**：
+可发现独立上下文必须具备的集成能力：挂载 Blade Forge 全局顶部导航，并提供清晰的返回主站路径。其视觉语言、内部导航和状态模型保持独立；服务可为自身工作流使用侧边导航。
+_避免_：没有全局返回路径的孤立服务、集中控制服务状态
 
-**Global top navigation**:
-The shared cross-context navigation bar for Blade Forge and every discoverable independent context. It provides the `Blade Forge` home link, experiment-unit discovery, About Blade Core, and GitHub; it is distinct from an independent service's optional internal side navigation.
-_Avoid_: Service-only navigation, duplicate internal workflow navigation
+**全局顶部导航**：
+Blade Forge 与每个可发现独立上下文共享的跨上下文导航栏。它提供 `Blade Forge` 首页链接、实验单元发现、关于 Blade Core 和 GitHub；这与独立服务可选的内部侧边导航不同。
+_避免_：仅服务内部导航、重复的内部工作流导航
 
-**Public collaboration channels**:
-Blade Core's launch contact configuration: GitHub at `https://github.com/BladeCore1998` and email at `bladecore@foxmail.com`. The collaboration action uses this email with the prefilled subject `[Blade Forge] Collaboration`.
-_Avoid_: Unverified social accounts, anonymous contact form
+**公开协作渠道**：
+Blade Core 的首发联系配置：GitHub 为 `https://github.com/BladeCore1998`，邮箱为 `bladecore@foxmail.com`。协作操作使用该邮箱，并预填主题 `[Blade Forge] Collaboration`。
+_避免_：未经验证的社交账号、匿名联系表单
 
-**Author profile anchors**:
-Blade Core's public professional anchors are System Architecture Designer and Master of Computer Science. They appear as concise identity labels, not a full resume or chronological history.
-_Avoid_: Resume timeline, exhaustive credential list
+**作者身份锚点**：
+Blade Core 公开的职业身份锚点为系统架构设计师与计算机科学硕士。它们以简洁的身份标签出现，而非完整简历或按时间排列的经历。
+_避免_：简历时间线、穷举式资历描述
 
-**Focus tags**:
-The launch focus tags are AI Agent Engineering, Emerging Technology, and Business Systems. They describe the work Blade Core wants collaborators to recognize and discuss.
-_Avoid_: Exhaustive technology-stack list, generic buzzword cloud
+**关注标签**：
+首发关注标签为 AI Agent Engineering、新兴技术和商业系统。它们描述 Blade Core 希望协作者识别并讨论的工作方向。
+_避免_：穷举技术栈、泛化的流行词云
 
-**About statement**:
-Blade Core's launch introduction: "System Architecture Designer, Master of Computer Science. Focused on AI Agent Engineering, emerging technology, and business systems; continuously building full-stack products that can be validated and brought into real use."
-_Avoid_: Generic personal slogan, resume timeline
+**关于说明**：
+Blade Core 的首发介绍为：“系统架构设计师，计算机科学硕士。专注于 AI Agent Engineering、新兴技术与商业系统；持续构建能够被验证并投入真实使用的全栈产品。”
+_避免_：泛化的个人口号、简历时间线
 
 Blade Forge 的开发者实验室主站。它负责呈现个人技术探索、组织实验单元并提供访问入口，不承载各工具的内部业务语义。
 
-## Language
+## 术语
 
-**开发者实验室**:
+**开发者实验室**：
 站点的核心身份：以正在构建、验证和分享的技术探索为中心，而非传统履历或静态作品陈列。
-_Avoid_: 个人简历站, 企业官网
+_避免_：个人简历站、企业官网
 
-**Blade Core**:
+**Blade Core**：
 Blade Forge 的作者身份；以其技术判断、构建方向与协作意愿为主语。
-_Avoid_: 站点名称
+_避免_：站点名称
 
-**Blade Forge**:
+**Blade Forge**：
 开发者实验室主站对访客呈现的站点名称。
-_Avoid_: 作者身份
+_避免_：作者身份
 
-**构建方向**:
+**构建方向**：
 Blade Core 面向访客的核心表达：构建连接新兴技术与真实业务的全栈产品。
-_Avoid_: 泛化技术栈罗列, 纯概念研究
+_避免_：泛化技术栈罗列、纯概念研究
 
-**中文主叙事**:
+**中文主叙事**：
 主站的内容语言策略：界面、说明和叙事默认使用中文；技术名、协议名与代码相关术语保留英文。
-_Avoid_: 默认英文叙事, 强制翻译技术术语
+_避免_：默认英文叙事、强制翻译技术术语
 
-**轻量协作入口**:
+**轻量协作入口**：
 主站提供的联系机制：以 GitHub、邮箱与预填主题的协作邮件链接让协作者直接联系作者，不建立站内表单或账号体系。
-_Avoid_: 站内联系表单, 账号体系
+_避免_：站内联系表单、账号体系
 
-**实验单元**:
+**实验单元**：
 站内可被访问和探索的内容入口，包括外部项目链接与本项目内的纯前端工具。
-_Avoid_: 功能, 菜单项
+_避免_：功能、菜单项
 
-**沉浸式实验台**:
-开发者实验室的首屏形态，以动态技术视觉承载个人身份、简短定位及进入实验单元的动作入口。
-_Avoid_: 传统 Hero, 简历抬头
+**沉浸式实验台**：
+开发者实验室的首屏形态，以动态技术视觉承载个人身份、简短定位及进入实验单元的操作入口。
+_避免_：传统 Hero、简历抬头
 
-**明亮工业未来感**:
+**明亮工业未来感**：
 实验室的视觉语言：炭黑工作台基底，少量酸性绿或电蓝用于运行状态、可交互元素和关键信息，配合网格与数据流动效。
-_Avoid_: 赛博霓虹街机感, 黑客终端复古感
+_避免_：赛博霓虹街机感、黑客终端复古感
 
-**首发实验单元**:
+**首发实验单元**：
 首版站点的内容组合：以两个完成度高、可在浏览器本地运行的微工具验证体验，同时保留 `md2docx` 作为可接入的外部项目案例。
-_Avoid_: 仅链接目录, 工具集合站
+_避免_：仅链接目录、工具集合站
 
-**编解码工作台**:
+**编解码工作台**：
 首个站内微工具，用于在浏览器本地完成 Base64、URL、Unicode 编解码与 JSON 格式化/压缩，不上传用户输入。
-_Avoid_: 在线解密服务, 通用开发工具箱
+_避免_：在线解密服务、通用开发工具箱
 
-**双栏实时工作台**:
+**双栏实时工作台**：
 编解码工作台的交互形态：输入与结果并排呈现，转换类型及方向控制位于中间，复制、清空、交换以图标操作提供。
-_Avoid_: 提交式表单, 多卡片工具集合
+_避免_：提交式表单、多卡片工具集合
 
-**有效结果**:
+**有效结果**：
 最近一次成功完成转换的输出；当新的输入无效时保留该结果，并在结果区域呈现可诊断的错误信息。
-_Avoid_: 空白错误状态, 静默失败
+_避免_：空白错误状态、静默失败
 
-**无痕会话**:
+**无痕会话**：
 编解码工作台的数据边界：用户输入、有效结果和错误状态只存在于当前页面内存中，刷新页面即清空，首版不保存历史。
-_Avoid_: 本地历史记录, 跨会话保留
+_避免_：本地历史记录、跨会话保留
 
-**实验单元跳转**:
+**实验单元跳转**：
 主站从实验单元卡片将访客导航至独立工具路由或外部项目的行为；主站只了解单元的展示信息和目标地址。
-_Avoid_: 主页内嵌工具, 全局工具状态
+_避免_：主页内嵌工具、全局工具状态
 
-**同行开发者与潜在协作者**:
+**同行开发者与潜在协作者**：
 开发者实验室主站的首要访客。他们需要快速判断作者的技术兴趣、工程品味、实验方向与可共同推进的工作。
-_Avoid_: 以招聘筛选为中心的访客, 泛娱乐访客
+_避免_：以招聘筛选为中心的访客、泛娱乐访客

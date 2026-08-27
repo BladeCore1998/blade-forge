@@ -3,7 +3,7 @@ services:
     build:
       context: ..
       dockerfile: docker/Dockerfile
-    image: blade-forge:local
+    image: blade-forge:${IMAGE_TAG:-local}
     container_name: blade-forge
     ports:
       - "8000:8000"

@@ -1,19 +1,19 @@
-# Context Map
+# 上下文地图
 
-Blade Forge contains a developer-laboratory main site and independently evolving experiment units.
+Blade Forge 包含一个开发者实验室主站，以及可独立演进的实验单元。
 
-## Contexts
+## 上下文
 
-- [Developer Laboratory Main Site](./CONTEXT.md): owns Blade Core's identity, discovery experience, and navigation.
-- [Codec Workbench](./tools/codec/CONTEXT.md): owns the encoding, decoding, conversion, and transient state semantics for `/tools/codec`.
-- [JSON Diff Inspector](./tools/json-diff/CONTEXT.md): owns local JSON comparison and inspection semantics for `/tools/json-diff`.
-- `tools/<tool>/CONTEXT.md`: every future in-site tool owns its own context and route semantics.
+- [开发者实验室主站](./CONTEXT.md)：拥有 Blade Core 的身份表达、发现体验和导航。
+- [编解码工作台](./tools/codec/CONTEXT.md)：拥有 `/tools/codec` 的编码、解码、转换及短暂状态语义。
+- [JSON 差异检查器](./tools/json-diff/CONTEXT.md)：拥有 `/tools/json-diff` 的本地 JSON 比较和检查语义。
+- `tools/<tool>/CONTEXT.md`：未来每个站内工具都拥有自身的上下文和路由语义。
 
-## Relationships
+## 关系
 
-- **Main site -> Experiment unit**: the main site displays a unit's discovery metadata and navigates to its dedicated route or an external project.
-- **Experiment unit -> Main site**: a tool can return visitors to the main site to discover another experiment unit.
-- **Experiment units**: do not share internal input, output, history, or error state through the main site.
-- **Independent service context**: a future service owns its direct root-level prefix, such as `/agent` or `/knowledge`; Nginx routes that prefix to its own application or upstream rather than the Blade Forge SPA fallback.
-- **Main site -> Discoverable independent context**: the main site may publish a card only after the context is accessible and relevant; it links to the root prefix without taking ownership of the context's internals.
-- **Discoverable independent context -> Main site**: an independent context mounts the Blade Forge global top navigation for cross-context return and discovery, while retaining independent visual language, internal navigation, and state.
+- **主站 -> 实验单元**：主站展示单元的发现元数据，并导航至其专属路由或外部项目。
+- **实验单元 -> 主站**：工具可以将访客带回主站，以发现其他实验单元。
+- **实验单元之间**：不得通过主站共享内部输入、输出、历史或错误状态。
+- **独立服务上下文**：未来服务拥有自己的根级前缀，例如 `/agent` 或 `/knowledge`；Nginx 将这些前缀路由至其独立应用或上游服务，而不是 Blade Forge SPA 回退。
+- **主站 -> 可发现独立上下文**：仅在该上下文可访问且相关时，主站才可发布其卡片；主站链接至其根级前缀，但不拥有其内部实现。
+- **可发现独立上下文 -> 主站**：独立上下文挂载 Blade Forge 全局顶部导航，以支持跨上下文返回和发现，同时保留独立的视觉语言、内部导航和状态。
