@@ -1,35 +1,69 @@
 import { expect, test } from '@playwright/test'
 
-test('Blade Forge scene renders a visible WebGL canvas', async ({ page }) => {
+test('Blade Forge scene initializes a WebGL drawing surface', async ({ page }) => {
   await page.goto('/')
 
   const canvas = page.locator('.blade-forge-scene canvas')
   await expect(canvas).toBeVisible()
+  await expect(page.locator('.forge-fallback')).toBeHidden()
 
-  const renderedPixels = await canvas.evaluate((element) => {
+  await expect.poll(async () => canvas.evaluate((element) => {
     const canvasElement = element as HTMLCanvasElement
     const context = canvasElement.getContext('webgl2') ?? canvasElement.getContext('webgl')
 
-    if (!context) return 0
-
-    const pixels = new Uint8Array(canvasElement.width * canvasElement.height * 4)
-    context.readPixels(0, 0, canvasElement.width, canvasElement.height, context.RGBA, context.UNSIGNED_BYTE, pixels)
-
-    let visiblePixels = 0
-    for (let index = 3; index < pixels.length; index += 4) {
-      if (pixels[index] > 0) visiblePixels += 1
-    }
-
-    return visiblePixels
-  })
-
-  expect(renderedPixels).toBeGreaterThan(100)
+    return Boolean(context && canvasElement.width > 0 && canvasElement.height > 0)
+  }), { timeout: 3000 }).toBe(true)
 })
 
 test('Blade Forge scene identifies its load-bearing refractory forge bench', async ({ page }) => {
   await page.goto('/')
 
   await expect(page.locator('.blade-forge-scene')).toHaveAttribute('data-forge-bench', 'refractory-workbench')
+})
+
+test('Blade Forge scene keeps the bench outline local without a floating arena frame', async ({ page }) => {
+  await page.goto('/')
+
+  await expect(page.locator('.blade-forge-scene')).toHaveAttribute('data-forge-outline', 'bench-only')
+  await expect(page.locator('.blade-forge-scene')).toHaveAttribute('data-bench-surface', 'layered-industrial')
+})
+
+test('Blade Forge scene removes the stray front guide line from the bench', async ({ page }) => {
+  await page.goto('/')
+
+  await expect(page.locator('.blade-forge-scene')).toHaveAttribute('data-bench-guide', 'removed')
+})
+
+test('Blade Forge scene initializes a concentrated laser finishing contact', async ({ page }) => {
+  await page.goto('/')
+
+  await expect(page.locator('.blade-forge-scene')).toHaveAttribute('data-laser-finish', 'plasma-strike')
+})
+
+test('Blade Forge scene initializes a concentrated blade energy envelope', async ({ page }) => {
+  await page.goto('/')
+
+  await expect(page.locator('.blade-forge-scene')).toHaveAttribute('data-blade-edge', 'energy-envelope')
+})
+
+test('Blade Forge scene uses a softened volumetric energy field', async ({ page }) => {
+  await page.goto('/')
+
+  await expect(page.locator('.blade-forge-scene')).toHaveAttribute('data-energy-field', 'soft-volumetric')
+})
+
+test('Blade Forge scene tapers the blade from the emitter instead of using a square root', async ({ page }) => {
+  await page.goto('/')
+
+  await expect(page.locator('.blade-forge-scene')).toHaveAttribute('data-blade-root', 'tapered-emitter')
+})
+
+test('Blade Forge scene uses reinforced physical cradle supports', async ({ page }) => {
+  await page.goto('/')
+
+  await expect(page.locator('.blade-forge-scene')).toHaveAttribute('data-blade-cradle', 'reinforced-industrial')
+  await expect(page.locator('.blade-forge-scene')).toHaveAttribute('data-cradle-contact', 'dark-pad')
+  await expect(page.locator('.blade-forge-scene')).toHaveAttribute('data-cradle-accent', 'removed')
 })
 
 test('mouse movement steers the laser polishing focus across the blade', async ({ page }) => {

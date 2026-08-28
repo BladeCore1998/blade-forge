@@ -23,7 +23,6 @@ import { siteConfig } from '../config/site'
             <a class="primary-action" href="#experiments">进入实验单元 <ArrowDown :size="17" /></a>
           </div>
         </div>
-        <div class="signal-board" aria-label="运行状态"><span></span> LAB SYSTEM / ONLINE</div>
       </section>
 
       <section id="experiments" class="experiments" aria-labelledby="experiments-title">
@@ -60,7 +59,7 @@ import { siteConfig } from '../config/site'
 .hero-copy { max-width: 730px; position: relative; }
 h1 { font-size: clamp(4.6rem, 12vw, 10.5rem); letter-spacing: 0; line-height: .79; margin: 0; text-transform: uppercase; }
 h1 span { color: var(--acid); }
-.tagline { font-size: clamp(1.05rem, 2.2vw, 1.45rem); line-height: 1.7; margin: 32px 0; max-width: 30ch; }
+.tagline { font-size: clamp(1.05rem, 2.2vw, 1.45rem); line-height: 1.7; margin: 32px 0; max-width: 40ch; }
 .hero-actions, .contact-links { align-items: center; display: flex; flex-wrap: wrap; gap: 16px; }
 .primary-action { align-items: center; display: inline-flex; gap: 8px; min-height: 44px; text-decoration: none; }
 .primary-action { background: var(--acid); color: #101312; font-weight: 750; padding: 0 18px; }

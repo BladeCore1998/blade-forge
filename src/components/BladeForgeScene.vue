@@ -51,6 +51,66 @@ function chamferedPlate(width: number, depth: number, height: number, corner: nu
   return plate
 }
 
+function radialGlowMaterial(color: number, opacity: number) {
+  const canvas = document.createElement('canvas')
+  canvas.width = 96
+  canvas.height = 96
+  const context = canvas.getContext('2d')
+
+  if (!context) return new THREE.SpriteMaterial({ color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false })
+
+  const gradient = context.createRadialGradient(48, 48, 0, 48, 48, 48)
+  gradient.addColorStop(0, 'rgba(255, 255, 255, 1)')
+  gradient.addColorStop(0.18, 'rgba(255, 255, 255, 0.96)')
+  gradient.addColorStop(0.46, 'rgba(255, 214, 132, 0.44)')
+  gradient.addColorStop(1, 'rgba(255, 138, 42, 0)')
+  context.fillStyle = gradient
+  context.fillRect(0, 0, 96, 96)
+
+  const texture = new THREE.CanvasTexture(canvas)
+  texture.colorSpace = THREE.SRGBColorSpace
+  return new THREE.SpriteMaterial({ color, map: texture, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false })
+}
+
+function bladeEnergyMaterial(color: number, opacity: number) {
+  const canvas = document.createElement('canvas')
+  canvas.width = 512
+  canvas.height = 128
+  const context = canvas.getContext('2d')
+
+  if (!context) return new THREE.MeshBasicMaterial({ color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false })
+
+  const traceBladeGlow = () => {
+    const center = canvas.height / 2
+    context.beginPath()
+    context.moveTo(35, center - 6)
+    context.lineTo(57, center - 14)
+    context.lineTo(392, center - 18)
+    context.lineTo(478, center)
+    context.lineTo(392, center + 18)
+    context.lineTo(57, center + 14)
+    context.closePath()
+  }
+  context.filter = 'blur(22px)'
+  context.fillStyle = 'rgba(255, 255, 255, 0.82)'
+  traceBladeGlow()
+  context.fill()
+  context.filter = 'blur(8px)'
+  context.fillStyle = 'rgba(255, 255, 255, 0.9)'
+  traceBladeGlow()
+  context.fill()
+  context.filter = 'none'
+  context.fillStyle = 'rgba(255, 255, 255, 0.38)'
+  traceBladeGlow()
+  context.fill()
+
+  const texture = new THREE.CanvasTexture(canvas)
+  texture.colorSpace = THREE.SRGBColorSpace
+  texture.wrapS = THREE.ClampToEdgeWrapping
+  texture.wrapT = THREE.ClampToEdgeWrapping
+  return new THREE.MeshBasicMaterial({ color, map: texture, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false })
+}
+
 function setSegment(mesh: THREE.Mesh, from: THREE.Vector3, to: THREE.Vector3) {
   const direction = new THREE.Vector3().subVectors(to, from)
   const length = direction.length()
@@ -74,6 +134,7 @@ function initializeScene(root: HTMLDivElement) {
     renderer.toneMapping = THREE.ACESFilmicToneMapping
     renderer.toneMappingExposure = 1.35
     root.appendChild(renderer.domElement)
+    root.classList.add('webgl-ready')
 
     const assembly = new THREE.Group()
     assembly.position.x = -0.36
@@ -85,7 +146,11 @@ function initializeScene(root: HTMLDivElement) {
     const machine = metal(0x274953, 0.18)
     const armMetal = metal(0x1b596a, 0.16)
     const cyan = new THREE.MeshBasicMaterial({ color: 0x49c7ff, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending })
-    const blue = new THREE.MeshBasicMaterial({ color: 0x9feaff, transparent: true, opacity: 0.98, blending: THREE.AdditiveBlending })
+    const blue = new THREE.MeshBasicMaterial({ color: 0x21bee9, transparent: true, opacity: 0.42, blending: THREE.AdditiveBlending, depthWrite: false })
+    const laserWhite = new THREE.MeshBasicMaterial({ color: 0xe9fbff, transparent: true, opacity: 0.98, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false })
+    const bladeHaloFar = bladeEnergyMaterial(0x006fff, 0.4)
+    const bladeHaloWide = bladeEnergyMaterial(0x00b7ff, 0.5)
+    const bladeAura = bladeEnergyMaterial(0x64efff, 0.72)
     const ember = new THREE.MeshBasicMaterial({ color: 0xffa124, transparent: true, opacity: 0.98, blending: THREE.AdditiveBlending, vertexColors: true })
     const forgeGlow = new THREE.MeshBasicMaterial({ color: 0xff8c2e, transparent: true, opacity: 0.78, blending: THREE.AdditiveBlending })
 
@@ -97,12 +162,18 @@ function initializeScene(root: HTMLDivElement) {
     const furnacePocket = chamferedPlate(5.72, 1.3, 0.045, 0.1, dark)
     furnacePocket.position.y = 0.018
     bench.add(furnacePocket)
+    const furnaceLip = chamferedPlate(5.94, 1.48, 0.035, 0.12, machine)
+    furnaceLip.position.y = 0.008
+    furnaceLip.position.z = 0.015
+    bench.add(furnaceLip)
     const platform = new THREE.GridHelper(5.43, 13, 0x306d79, 0x142d33)
     platform.scale.z = 0.21
     platform.position.y = 0.043
     bench.add(platform)
-    line(bench, [new THREE.Vector3(-3.28, 0.04, -0.96), new THREE.Vector3(3.28, 0.04, -0.96), new THREE.Vector3(3.42, 0.04, -0.82), new THREE.Vector3(3.42, 0.04, 0.82), new THREE.Vector3(3.28, 0.04, 0.96), new THREE.Vector3(-3.28, 0.04, 0.96), new THREE.Vector3(-3.42, 0.04, 0.82), new THREE.Vector3(-3.42, 0.04, -0.82), new THREE.Vector3(-3.28, 0.04, -0.96)], 0x49c7ff, 0.74)
-    line(bench, [new THREE.Vector3(-2.7, 0.05, -0.61), new THREE.Vector3(2.7, 0.05, -0.61), new THREE.Vector3(2.8, 0.05, -0.51), new THREE.Vector3(2.8, 0.05, 0.51), new THREE.Vector3(2.7, 0.05, 0.61), new THREE.Vector3(-2.7, 0.05, 0.61), new THREE.Vector3(-2.8, 0.05, 0.51), new THREE.Vector3(-2.8, 0.05, -0.51), new THREE.Vector3(-2.7, 0.05, -0.61)], 0x1f5967, 0.9)
+    line(bench, [new THREE.Vector3(-2.7, 0.052, -0.61), new THREE.Vector3(2.7, 0.052, -0.61), new THREE.Vector3(2.8, 0.052, -0.51), new THREE.Vector3(2.8, 0.052, 0.51), new THREE.Vector3(2.7, 0.052, 0.61), new THREE.Vector3(-2.7, 0.052, 0.61), new THREE.Vector3(-2.8, 0.052, 0.51), new THREE.Vector3(-2.8, 0.052, -0.51), new THREE.Vector3(-2.7, 0.052, -0.61)], 0x2d6674, 0.54)
+    ;[-2.55, 2.55].forEach((x) => {
+      box(bench, [0.08, 0.055, 1.26], [x, 0.073, 0], cyan)
+    })
     ;[-2.25, -1.35, -0.45, 0.45, 1.35, 2.25].forEach((x) => {
       box(bench, [0.42, 0.018, 0.055], [x, 0.058, 0], forgeGlow)
     })
@@ -120,7 +191,11 @@ function initializeScene(root: HTMLDivElement) {
     })
     box(bench, [5.54, 0.15, 0.16], [0, -1.28, 0.72], machine)
     box(bench, [5.54, 0.1, 0.12], [0, -1.23, -0.72], dark)
-    line(bench, [new THREE.Vector3(-2.78, -0.08, 0.87), new THREE.Vector3(-2.35, -1.25, 0.72), new THREE.Vector3(2.35, -1.25, 0.72), new THREE.Vector3(2.78, -0.08, 0.87)], 0x285868, 0.88)
+    box(bench, [5.84, 0.08, 0.1], [0, -0.54, 1.08], machine)
+    box(bench, [5.84, 0.04, 0.025], [0, -0.49, 1.14], cyan)
+    ;[-2.5, -1.25, 0, 1.25, 2.5].forEach((x) => {
+      box(bench, [0.58, 0.035, 0.055], [x, -0.16, 0.98], forgeGlow)
+    })
 
     const saber = new THREE.Group()
     saber.position.set(-0.25, -0.86, 0.47)
@@ -129,18 +204,29 @@ function initializeScene(root: HTMLDivElement) {
     const blade = new THREE.Group()
     blade.position.x = 0.62
     saber.add(blade)
-    const outerProfile: Array<[number, number]> = [[-2.48, -0.23], [2.33, -0.23], [2.76, 0], [2.33, 0.23], [-2.48, 0.23]]
-    const innerProfile: Array<[number, number]> = [[-2.38, -0.095], [2.28, -0.095], [2.56, 0], [2.28, 0.095], [-2.38, 0.095]]
-    const bladeOuter = new THREE.Mesh(new THREE.ExtrudeGeometry(bladeShape(outerProfile), { depth: 0.18, bevelEnabled: true, bevelSegments: 2, bevelSize: 0.025, bevelThickness: 0.025 }), new THREE.MeshPhysicalMaterial({ color: 0x07506c, emissive: 0x0a81ac, emissiveIntensity: 0.72, metalness: 0.66, roughness: 0.15, transparent: true, opacity: 0.68, clearcoat: 0.88 }))
+    const outerProfile: Array<[number, number]> = [[-2.5, -0.075], [-2.36, -0.17], [-2.21, -0.255], [2.31, -0.255], [2.8, 0], [2.31, 0.255], [-2.21, 0.255], [-2.36, 0.17], [-2.5, 0.075]]
+    const innerProfile: Array<[number, number]> = [[-2.43, -0.036], [-2.29, -0.084], [-2.15, -0.128], [2.29, -0.128], [2.61, 0], [2.29, 0.128], [-2.15, 0.128], [-2.29, 0.084], [-2.43, 0.036]]
+    const coreProfile: Array<[number, number]> = [[-2.38, -0.018], [-2.25, -0.052], [-2.12, -0.076], [2.31, -0.076], [2.57, 0], [2.31, 0.076], [-2.12, 0.076], [-2.25, 0.052], [-2.38, 0.018]]
+    const bladeFarHaloMesh = new THREE.Mesh(new THREE.PlaneGeometry(6.45, 1.7), bladeHaloFar)
+    bladeFarHaloMesh.position.z = -0.32
+    blade.add(bladeFarHaloMesh)
+    const bladeWideHaloMesh = new THREE.Mesh(new THREE.PlaneGeometry(6.24, 1.34), bladeHaloWide)
+    bladeWideHaloMesh.position.z = -0.28
+    blade.add(bladeWideHaloMesh)
+    const bladeOuter = new THREE.Mesh(new THREE.ExtrudeGeometry(bladeShape(outerProfile), { depth: 0.22, bevelEnabled: true, bevelSegments: 3, bevelSize: 0.035, bevelThickness: 0.035 }), new THREE.MeshPhysicalMaterial({ color: 0x021d2d, emissive: 0x0496ca, emissiveIntensity: 1.65, metalness: 0.28, roughness: 0.27, transparent: false, clearcoat: 0.32, clearcoatRoughness: 0.28 }))
     bladeOuter.position.z = -0.09
     blade.add(bladeOuter)
+    const bladeAuraMesh = new THREE.Mesh(new THREE.PlaneGeometry(6.05, 1.04), bladeAura)
+    bladeAuraMesh.position.z = -0.24
+    blade.add(bladeAuraMesh)
     const bladeCore = new THREE.Mesh(new THREE.ShapeGeometry(bladeShape(innerProfile)), blue)
-    bladeCore.position.z = 0.115
+    bladeCore.position.z = 0.22
+    bladeCore.renderOrder = 6
     blade.add(bladeCore)
-    line(blade, outerProfile.map(([x, y]) => new THREE.Vector3(x, y, 0.135)), 0x49c7ff, 0.96)
-    line(blade, [new THREE.Vector3(-2.3, 0.15, 0.14), new THREE.Vector3(2.38, 0.15, 0.14), new THREE.Vector3(2.6, 0, 0.14)], 0xc8f7ff, 0.8)
-    line(blade, [new THREE.Vector3(-2.3, -0.15, 0.14), new THREE.Vector3(2.38, -0.15, 0.14), new THREE.Vector3(2.6, 0, 0.14)], 0x49c7ff, 0.8)
-    ;[-1.55, -0.25, 0.98].forEach((x) => line(blade, [new THREE.Vector3(x, -0.075, 0.15), new THREE.Vector3(x + 0.24, 0, 0.155), new THREE.Vector3(x, 0.075, 0.15)], 0xc7f6ff, 0.42))
+    const bladeEnergyCore = new THREE.Mesh(new THREE.ShapeGeometry(bladeShape([[-2.34, -0.012], [-2.19, -0.04], [2.31, -0.04], [2.57, 0], [2.31, 0.04], [-2.19, 0.04], [-2.34, 0.012]])), laserWhite)
+    bladeEnergyCore.position.z = 0.23
+    bladeEnergyCore.renderOrder = 7
+    blade.add(bladeEnergyCore)
 
     const hilt = new THREE.Group()
     hilt.position.x = -2.44
@@ -155,7 +241,10 @@ function initializeScene(root: HTMLDivElement) {
     gripPanel.position.z = 0.155
     hilt.add(gripPanel)
     ;[-0.7, -0.55, -0.4, -0.25, -0.1].forEach((x) => line(hilt, [new THREE.Vector3(x, -0.105, 0.165), new THREE.Vector3(x, 0.105, 0.165)], 0x49c7ff, 0.62))
-    line(hilt, [new THREE.Vector3(0.22, -0.09, 0.17), new THREE.Vector3(0.46, 0, 0.17), new THREE.Vector3(0.22, 0.09, 0.17)], 0xc8f7ff, 0.84)
+    const emitterRing = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.115, 0.03, 16), cyan)
+    emitterRing.rotation.x = Math.PI / 2
+    emitterRing.position.set(0.37, 0, 0.175)
+    hilt.add(emitterRing)
 
     const cradle = new THREE.Group()
     assembly.add(cradle)
@@ -163,18 +252,30 @@ function initializeScene(root: HTMLDivElement) {
       const support = new THREE.Group()
       support.position.set(x, -2.06, 0.36)
       cradle.add(support)
-      const supportColumn = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.88, 0.24), frame)
-      supportColumn.position.set(0, 0.47, 0.02)
+      const supportBase = chamferedPlate(0.96, 0.58, 0.12, 0.07, frame)
+      supportBase.position.set(0, 0.09, 0.02)
+      support.add(supportBase)
+      const supportColumn = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.76, 0.3), machine)
+      supportColumn.position.set(0, 0.49, 0.02)
       support.add(supportColumn)
-      const cradlePad = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.055, 0.38), dark)
-      cradlePad.position.set(0, 1.005, 0.02)
+      box(support, [0.12, 0.66, 0.18], [-0.25, 0.56, 0.02], frame, [0, 0, -0.42])
+      box(support, [0.12, 0.66, 0.18], [0.25, 0.56, 0.02], frame, [0, 0, 0.42])
+      const cradleHousing = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.11, 0.42), frame)
+      cradleHousing.position.set(0, 0.985, 0.02)
+      support.add(cradleHousing)
+      const cradlePad = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.05, 0.24), dark)
+      cradlePad.position.set(0, 1.06, 0.02)
       support.add(cradlePad)
-      const cradleContact = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.02, 0.24), new THREE.MeshBasicMaterial({ color: 0x143d4b, transparent: true, opacity: 0.9 }))
-      cradleContact.position.set(0, 1.045, 0.02)
+      box(support, [0.7, 0.075, 0.065], [0, 1.1, -0.16], dark)
+      box(support, [0.7, 0.075, 0.065], [0, 1.1, 0.2], dark)
+      const cradleContact = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.014, 0.18), new THREE.MeshBasicMaterial({ color: 0x1f7e99, transparent: true, opacity: 0.94, blending: THREE.AdditiveBlending }))
+      cradleContact.position.set(0, 1.092, 0.02)
       support.add(cradleContact)
-      line(support, [new THREE.Vector3(-0.36, 0.03, 0), new THREE.Vector3(-0.22, 0.74, 0), new THREE.Vector3(0, 1.02, 0), new THREE.Vector3(0.22, 0.74, 0), new THREE.Vector3(0.36, 0.03, 0)], 0x2d6579, 0.9)
-      line(support, [new THREE.Vector3(-0.3, 0.08, -0.18), new THREE.Vector3(0, 0.94, 0), new THREE.Vector3(0.3, 0.08, 0.18)], 0x49c7ff, 0.64)
-      line(support, [new THREE.Vector3(-0.32, 0.96, -0.04), new THREE.Vector3(-0.32, 1.13, -0.04), new THREE.Vector3(0.32, 1.13, -0.04), new THREE.Vector3(0.32, 0.96, -0.04)], 0x49c7ff, 0.72)
+      ;[-0.34, 0.34].forEach((boltX) => {
+        const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.025, 12), dark)
+        bolt.position.set(boltX, 0.17, 0.3)
+        support.add(bolt)
+      })
     })
 
     const laserTarget = new THREE.Vector3(0.92, -0.69, 0.66)
@@ -206,31 +307,41 @@ function initializeScene(root: HTMLDivElement) {
     const laserPositions = new Float32Array(6)
     const laserGeometry = new THREE.BufferGeometry()
     laserGeometry.setAttribute('position', new THREE.BufferAttribute(laserPositions, 3))
-    const laserBeam = new THREE.Line(laserGeometry, new THREE.LineBasicMaterial({ color: 0xffbd58, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending }))
+    const laserBeam = new THREE.Line(laserGeometry, new THREE.LineBasicMaterial({ color: 0xff9f36, transparent: true, opacity: 0.62, blending: THREE.AdditiveBlending }))
     const laserCoreGeometry = new THREE.BufferGeometry()
     laserCoreGeometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(6), 3))
-    const laserCore = new THREE.Line(laserCoreGeometry, new THREE.LineBasicMaterial({ color: 0xfff7db, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending }))
-    arm.add(laserBeam, laserCore)
+    const laserBeamCore = new THREE.Line(laserCoreGeometry, new THREE.LineBasicMaterial({ color: 0xfff7db, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending }))
+    const laserHaloGeometry = new THREE.BufferGeometry()
+    laserHaloGeometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(6), 3))
+    const laserHalo = new THREE.Line(laserHaloGeometry, new THREE.LineBasicMaterial({ color: 0xff6f1f, transparent: true, opacity: 0.23, blending: THREE.AdditiveBlending }))
+    arm.add(laserHalo, laserBeam, laserBeamCore)
 
-    const polishPoint = new THREE.Mesh(new THREE.SphereGeometry(0.065, 16, 16), ember)
+    const polishPoint = new THREE.Mesh(new THREE.SphereGeometry(0.046, 16, 16), new THREE.MeshBasicMaterial({ color: 0xfffff1, transparent: true, opacity: 1, blending: THREE.AdditiveBlending }))
     polishPoint.position.copy(laserTarget)
     assembly.add(polishPoint)
-    const polishGlow = new THREE.Sprite(new THREE.SpriteMaterial({ color: 0xffd067, transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending }))
-    polishGlow.scale.set(0.3, 0.3, 0.3)
+    const polishGlow = new THREE.Sprite(radialGlowMaterial(0xffaa3d, 0.9))
+    polishGlow.scale.set(0.28, 0.28, 0.28)
     polishGlow.position.copy(polishPoint.position)
     assembly.add(polishGlow)
+    const polishFlash = new THREE.Sprite(radialGlowMaterial(0xffffdf, 1))
+    polishFlash.scale.set(0.16, 0.16, 0.16)
+    polishFlash.position.copy(polishPoint.position)
+    assembly.add(polishFlash)
+    const polishRing = new THREE.Mesh(new THREE.RingGeometry(0.032, 0.06, 32), new THREE.MeshBasicMaterial({ color: 0xffffbf, transparent: true, opacity: 0.94, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false }))
+    polishRing.position.copy(laserTarget)
+    assembly.add(polishRing)
 
-    const sparkCount = 340
+    const sparkCount = 720
     const sparkGeometry = new THREE.BufferGeometry()
     const sparkPositions = new Float32Array(sparkCount * 3)
     const sparkColorData = new Float32Array(sparkCount * 3)
     const sparkVelocity: THREE.Vector3[] = []
     const sparkPhase: number[] = []
-    const sparkColors = [new THREE.Color(0xfff7cb), new THREE.Color(0xffbd43), new THREE.Color(0xff751c)]
+    const sparkColors = [new THREE.Color(0xfffff0), new THREE.Color(0xffffa8), new THREE.Color(0xffff5c), new THREE.Color(0xff5e16)]
 
     for (let index = 0; index < sparkCount; index += 1) {
-      const angle = 0.08 + Math.random() * 1.02
-      const speed = 0.85 + Math.random() * 2.9
+      const angle = 0.1 + Math.random() * 0.76
+      const speed = 1.75 + Math.random() * 3.9
       sparkVelocity.push(new THREE.Vector3(Math.cos(angle) * speed, Math.sin(angle) * speed, (Math.random() - 0.5) * 0.85))
       sparkPhase.push(Math.random())
       const color = sparkColors[index % sparkColors.length]
@@ -242,7 +353,7 @@ function initializeScene(root: HTMLDivElement) {
     }
     sparkGeometry.setAttribute('position', new THREE.BufferAttribute(sparkPositions, 3))
     sparkGeometry.setAttribute('color', new THREE.BufferAttribute(sparkColorData, 3))
-    const sparks = new THREE.Points(sparkGeometry, new THREE.PointsMaterial({ color: 0xffffff, vertexColors: true, size: 0.046, transparent: true, opacity: 0.92, blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true }))
+    const sparks = new THREE.Points(sparkGeometry, new THREE.PointsMaterial({ color: 0xffffff, vertexColors: true, size: 0.043, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true }))
     assembly.add(sparks)
 
     const ambientParticles = new THREE.BufferGeometry()
@@ -263,12 +374,22 @@ function initializeScene(root: HTMLDivElement) {
     const bladeLight = new THREE.PointLight(0x38c9ff, 32, 7, 2)
     bladeLight.position.set(-0.4, -0.2, 2.8)
     assembly.add(bladeLight)
-    const forgeLight = new THREE.PointLight(0xff8f17, 50, 5.5, 2)
+    const forgeLight = new THREE.PointLight(0xff8f17, 72, 5.5, 2)
     forgeLight.position.set(1.1, -0.4, 2.2)
     assembly.add(forgeLight)
 
     const pointer = new THREE.Vector2(0.66, 0.5)
     root.dataset.forgeBench = 'refractory-workbench'
+    root.dataset.forgeOutline = 'bench-only'
+    root.dataset.benchSurface = 'layered-industrial'
+    root.dataset.benchGuide = 'removed'
+    root.dataset.laserFinish = 'plasma-strike'
+    root.dataset.bladeEdge = 'energy-envelope'
+    root.dataset.energyField = 'soft-volumetric'
+    root.dataset.bladeRoot = 'tapered-emitter'
+    root.dataset.bladeCradle = 'reinforced-industrial'
+    root.dataset.cradleContact = 'dark-pad'
+    root.dataset.cradleAccent = 'removed'
     const onPointerMove = (event: PointerEvent) => {
       const bounds = root.getBoundingClientRect()
       if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) return
@@ -301,8 +422,13 @@ function initializeScene(root: HTMLDivElement) {
       const corePositions = laserCoreGeometry.attributes.position.array as Float32Array
       corePositions.set([laserEmitter.x, laserEmitter.y, laserEmitter.z, laserTarget.x, laserTarget.y, laserTarget.z])
       laserCoreGeometry.attributes.position.needsUpdate = true
+      const haloPositions = laserHaloGeometry.attributes.position.array as Float32Array
+      haloPositions.set([laserEmitter.x, laserEmitter.y, laserEmitter.z, laserTarget.x, laserTarget.y, laserTarget.z])
+      laserHaloGeometry.attributes.position.needsUpdate = true
       polishPoint.position.copy(laserTarget)
       polishGlow.position.copy(laserTarget)
+      polishFlash.position.copy(laserTarget).add(new THREE.Vector3(0, 0, 0.022))
+      polishRing.position.copy(laserTarget).add(new THREE.Vector3(0, 0, 0.012))
     }
 
     updateLaserRig()
@@ -328,15 +454,28 @@ function initializeScene(root: HTMLDivElement) {
         assembly.rotation.y += ((pointer.x - 0.5) * 0.11 - 0.14 - assembly.rotation.y) * 0.024
         assembly.rotation.x += ((0.5 - pointer.y) * 0.045 + 0.08 - assembly.rotation.x) * 0.024
         updateLaserRig()
+        const energyWave = (Math.sin(elapsed * 2.65) + 1) * 0.5
+        const corePulse = Math.pow((Math.sin(elapsed * 4.3 + 0.7) + 1) * 0.5, 2)
+        bladeHaloFar.opacity = 0.2 + energyWave * 0.38
+        bladeFarHaloMesh.scale.set(1 + energyWave * 0.022, 1 + energyWave * 0.12, 1)
+        bladeHaloWide.opacity = 0.29 + corePulse * 0.38
+        bladeWideHaloMesh.scale.set(1 + corePulse * 0.016, 1 + corePulse * 0.075, 1)
+        bladeAura.opacity = 0.5 + corePulse * 0.34
+        bladeAuraMesh.scale.set(1 + corePulse * 0.01, 1 + corePulse * 0.035, 1)
+        blue.opacity = 0.34 + corePulse * 0.27
+        laserWhite.opacity = 0.78 + corePulse * 0.2
         polishPoint.scale.setScalar(0.82 + Math.sin(elapsed * 23) * 0.22)
         polishGlow.scale.setScalar(0.21 + Math.sin(elapsed * 18) * 0.035)
+        polishFlash.scale.setScalar(0.11 + Math.max(0, Math.sin(elapsed * 31)) * 0.095)
+        polishRing.scale.setScalar(0.82 + Math.sin(elapsed * 15) * 0.11)
+        polishRing.material.opacity = 0.56 + Math.sin(elapsed * 19) * 0.16
         dust.rotation.y = elapsed * 0.03
 
         for (let index = 0; index < sparkCount; index += 1) {
           const life = (elapsed * 0.95 + sparkPhase[index]) % 1
           if (life < 0.03) {
-            const angle = 0.15 + Math.random() * 1.16
-            const speed = 1.05 + Math.random() * 3.15
+            const angle = 0.1 + Math.random() * 0.78
+            const speed = 1.8 + Math.random() * 4.2
             sparkVelocity[index].set(Math.cos(angle) * speed, Math.sin(angle) * speed, (Math.random() - 0.5) * 0.85)
           }
           const velocity = sparkVelocity[index]
@@ -386,6 +525,7 @@ onBeforeUnmount(() => disposeScene?.())
 
 <style scoped>
 .blade-forge-scene { height: min(84vh, 740px); pointer-events: none; position: absolute; right: clamp(-9rem, -7vw, -3rem); top: clamp(0.5rem, 2vh, 1.5rem); width: min(82vw, 1180px); z-index: -1; }
+.blade-forge-scene.webgl-ready .forge-fallback { display: none; }
 .blade-forge-scene :deep(canvas) { height: 100%; inset: 0; position: absolute; width: 100%; }
 .forge-fallback { border: 1px solid color-mix(in srgb, var(--electric) 45%, transparent); height: 28%; left: 9%; position: absolute; top: 58%; transform: perspective(420px) rotateX(58deg); width: 76%; }
 .forge-fallback::before { background: linear-gradient(90deg, transparent, var(--electric), transparent); box-shadow: 0 0 22px var(--electric); content: ''; height: 3px; left: 18%; position: absolute; top: -63%; transform: rotate(-4deg); width: 68%; }
