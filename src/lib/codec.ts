@@ -5,7 +5,12 @@ export type CodecResult = { ok: true; value: string } | { ok: false; error: stri
 const base64Pattern = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/
 
 function toBase64(value: string): string {
-  return btoa(String.fromCharCode(...new TextEncoder().encode(value)))
+  const bytes = new TextEncoder().encode(value)
+  const chunks: string[] = []
+  for (let offset = 0; offset < bytes.length; offset += 8192) {
+    chunks.push(String.fromCharCode(...bytes.subarray(offset, offset + 8192)))
+  }
+  return btoa(chunks.join(''))
 }
 
 function fromBase64(value: string): string {

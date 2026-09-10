@@ -34,7 +34,7 @@ import { siteConfig } from '../config/site'
         </div>
       </section>
 
-      <footer id="about" class="about">
+      <section id="about" class="about" aria-label="关于作者">
         <div class="about-layout">
           <div>
             <p class="author-label">关于作者</p>
@@ -46,7 +46,7 @@ import { siteConfig } from '../config/site'
           </div>
         </div>
         <SiteComplianceFooter class="footer-tail" />
-      </footer>
+      </section>
     </main>
   </div>
 </template>
@@ -70,13 +70,15 @@ h1 span { color: var(--acid); }
 .section-heading, .about-layout { display: grid; gap: 32px; grid-template-columns: 1.3fr 1fr; }
 .section-heading h2, .about h2 { font-size: clamp(2rem, 4vw, 4.4rem); line-height: 1.04; margin: 0; }
 .unit-grid { display: grid; gap: 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 54px; }
-.about { background: var(--surface); min-height: 440px; padding: clamp(68px, 9vw, 120px) clamp(20px, 8vw, 42px); }
+.about { background: var(--surface); padding: 40px clamp(20px, 8vw, 42px) 20px; }
+.about h2 { font-size: 2rem; line-height: 1.3; }
 .author-label { border: 1px solid var(--line); color: var(--electric); display: inline-block; font-family: var(--font-display); font-size: .88rem; font-weight: 650; margin: 0 0 24px; padding: 6px 10px; }
 .about-copy { max-width: 560px; }
-.about-copy > p { color: var(--muted); font-size: 1.05rem; line-height: 1.9; margin-top: 36px; }
+.about-copy > p { color: var(--muted); font-size: 1.05rem; line-height: 1.9; margin: 0 0 16px; }
 .contact-links a { align-items: center; color: var(--ink); display: inline-flex; gap: 5px; text-decoration: none; }
 .contact-links a:hover { color: var(--acid); }
-.footer-tail { margin-top: clamp(68px, 9vw, 120px); }
+.footer-tail { margin-top: 32px; }
+@media (max-width: 760px) { .about { padding-top: 32px; } }
 @keyframes scan { 0% { transform: translateY(-40vh); } 100% { transform: translateY(100vh); } }
 @media (max-width: 760px) { .hero { min-height: 720px; } .section-heading, .about-layout { grid-template-columns: 1fr; } .unit-grid { grid-template-columns: 1fr; } .signal-board { left: 20px; right: auto; } }
 </style>

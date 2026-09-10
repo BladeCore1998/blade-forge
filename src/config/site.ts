@@ -7,7 +7,7 @@ export const siteConfig = {
   collaborationSubject: '[Blade Forge] Collaboration',
   compliance: {
     visible: true,
-    text: '鲁ICP备XXXXXXXX号-X（备案办理中）',
+    text: '晋ICP备2026012907号',
     href: 'https://beian.miit.gov.cn/',
   },
   units: [

@@ -16,4 +16,9 @@ describe('JSON diff', () => {
     const result = compareJsonDocuments(['a', 'b'], ['a', 'c', 'd'])
     expect(result.differences.map((item) => item.path)).toEqual(['[1]', '[2]'])
   })
+
+  it('distinguishes literal dotted keys from nested paths', () => {
+    const result = compareJsonDocuments({ 'a.b': 1, a: { b: 1 } }, { 'a.b': 2, a: { b: 2 } })
+    expect(result.differences.map(item => item.path)).toEqual(['["a.b"]', 'a.b'])
+  })
 })

@@ -6,4 +6,5 @@ output/
 .superpowers/
 .idea
 .vscode
+.playwright-mcp
 

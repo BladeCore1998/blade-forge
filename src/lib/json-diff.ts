@@ -38,7 +38,14 @@ export function compareJsonDocuments(left: unknown, right: unknown): {
     if (isRecord(currentLeft) && isRecord(currentRight)) {
       const keys = new Set([...Object.keys(currentLeft), ...Object.keys(currentRight)])
       for (const key of keys) {
-        visit(currentLeft[key], currentRight[key], path ? `${path}.${key}` : key)
+        const segment = /^[A-Za-z_$][\w$]*$/.test(key)
+          ? (path ? path + '.' + key : key)
+          : path + '[' + JSON.stringify(key) + ']'
+        visit(
+          Object.prototype.hasOwnProperty.call(currentLeft, key) ? currentLeft[key] : undefined,
+          Object.prototype.hasOwnProperty.call(currentRight, key) ? currentRight[key] : undefined,
+          segment,
+        )
       }
       return
     }

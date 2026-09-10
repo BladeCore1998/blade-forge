@@ -9,7 +9,8 @@ describe('ToolShell', () => {
       global: { stubs: { RouterLink: { template: '<a><slot /></a>' } } },
     })
 
-    expect(wrapper.get('.site-compliance').text()).toBe('鲁ICP备XXXXXXXX号-X（备案办理中）')
+    expect(wrapper.get('.site-compliance a').text()).toBe('ICP备案：晋ICP备2026012907号')
+    expect(wrapper.get('.site-compliance .copyright').text()).toBe('© ' + new Date().getFullYear() + ' Blade Forge')
     expect(wrapper.get('.site-compliance a').attributes('href')).toBe('https://beian.miit.gov.cn/')
   })
 })
