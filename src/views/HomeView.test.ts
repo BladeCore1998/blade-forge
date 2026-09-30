@@ -28,7 +28,6 @@ describe('HomeView', () => {
     expect(wrapper.get('.footer-tail').text()).not.toContain('Blade Core')
     expect(wrapper.get('.footer-tail').text()).not.toContain('Blade Forge / Blade Core')
     expect(wrapper.get('#experiments h2').text()).toBe('实验单元')
-    expect(wrapper.get('.section-intro').text()).toContain('为日常开发准备')
     expect(wrapper.find('.section-kicker').exists()).toBe(false)
     expect(wrapper.find('.card-index').exists()).toBe(false)
     expect(wrapper.get('.tagline').attributes('data-single-line')).toBe('desktop')

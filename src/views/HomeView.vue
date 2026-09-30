@@ -70,7 +70,6 @@ h1 span { color: var(--acid); }
 .experiments { background: #151a17; padding: clamp(68px, 9vw, 120px) clamp(20px, 8vw, 150px); }
 .section-heading, .about-layout { display: grid; gap: 32px; grid-template-columns: 1.3fr 1fr; }
 .section-heading { align-items: end; }
-.section-intro { color: var(--muted); line-height: 1.7; margin: 0 0 5px; max-width: 32ch; }
 .section-heading h2, .about h2 { font-size: clamp(2rem, 4vw, 4.4rem); line-height: 1.04; margin: 0; }
 .unit-grid { display: grid; gap: 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 54px; }
 .about { background: var(--surface); padding: 40px clamp(20px, 8vw, 42px) 20px; }
@@ -88,7 +87,6 @@ h1 span { color: var(--acid); }
   .hero-copy { max-width: 100%; }
   .tagline { font-size: 1.05rem; white-space: normal; }
   .section-heading, .about-layout { grid-template-columns: 1fr; }
-  .section-intro { margin-top: 20px; }
   .unit-grid { grid-template-columns: 1fr; }
 }
 </style>
