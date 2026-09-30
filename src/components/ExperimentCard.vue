@@ -14,10 +14,13 @@ defineProps<{ title: string; description: string; to: string }>()
 </template>
 
 <style scoped>
-.experiment-card { background: var(--surface-raised); border: 1px solid var(--line); color: var(--ink); display: block; min-height: 230px; padding: 24px; position: relative; text-decoration: none; transition: border-color 180ms ease, transform 180ms ease; }
-.experiment-card:hover { border-color: var(--acid); transform: translateY(-4px); }
-.card-top { color: var(--electric); }
-h3 { font-size: 1.25rem; margin: 42px 0 8px; }
+.experiment-card { background: #101715; border: 1px solid var(--line); color: var(--ink); display: block; min-height: 244px; overflow: hidden; padding: 26px; position: relative; text-decoration: none; transition: background 180ms ease, border-color 180ms ease, transform 180ms ease; }
+.experiment-card::after { background: var(--acid); content: ''; height: 2px; left: 0; position: absolute; top: 0; transform: scaleX(0); transform-origin: left; transition: transform 180ms ease; width: 100%; }
+.experiment-card:hover { background: #17201c; border-color: color-mix(in srgb, var(--electric) 70%, var(--line)); transform: translateY(-4px); }
+.experiment-card:hover::after { transform: scaleX(1); }
+.experiment-card:focus-visible { outline: 2px solid var(--electric); outline-offset: 4px; }
+.card-top { align-items: center; color: var(--electric); display: flex; }
+h3 { font-size: 1.35rem; margin: 56px 0 10px; }
 p { color: var(--muted); line-height: 1.7; margin: 0; max-width: 28ch; }
 .arrow { bottom: 22px; position: absolute; right: 22px; }
 </style>

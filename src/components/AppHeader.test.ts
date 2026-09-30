@@ -10,6 +10,8 @@ describe('AppHeader', () => {
 
     expect(wrapper.text()).toContain('Blade Forge')
     expect(wrapper.find('[data-forge-mark]').exists()).toBe(true)
+    expect(wrapper.find('[data-forge-mark] [data-blade-symbol]').exists()).toBe(true)
+    expect(wrapper.find('[data-forge-mark] [data-forge-bench]').exists()).toBe(true)
     expect(wrapper.text()).not.toContain('实验单元')
     expect(wrapper.find('a[aria-label="关于 Blade Core"]').exists()).toBe(true)
     expect(wrapper.find('a[href="https://github.com/BladeCore1998"]').exists()).toBe(true)

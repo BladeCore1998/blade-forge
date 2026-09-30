@@ -14,7 +14,6 @@ defineProps<{ title: string; description: string }>()
         <p class="eyebrow">EXPERIMENT UNIT</p>
         <h1>{{ title }}</h1>
         <p>{{ description }}</p>
-        <span>所有处理仅在本地浏览器完成</span>
       </div>
       <div class="tool-workspace"><slot /></div>
     </main>

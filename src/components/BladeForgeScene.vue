@@ -6,7 +6,7 @@ const sceneRoot = ref<HTMLDivElement | null>(null)
 let disposeScene: (() => void) | undefined
 
 function metal(color: number, roughness = 0.22) {
-  return new THREE.MeshPhysicalMaterial({ color, metalness: 0.9, roughness, clearcoat: 0.82, clearcoatRoughness: 0.17 })
+  return new THREE.MeshPhysicalMaterial({ color, metalness: 0.96, roughness, clearcoat: 0.92, clearcoatRoughness: 0.12, envMapIntensity: 1.25 })
 }
 
 function box(target: THREE.Object3D, size: [number, number, number], position: [number, number, number], material: THREE.Material, rotation: [number, number, number] = [0, 0, 0]) {
@@ -137,17 +137,17 @@ function initializeScene(root: HTMLDivElement) {
     root.classList.add('webgl-ready')
 
     const assembly = new THREE.Group()
-    assembly.position.x = -0.36
+    assembly.position.set(-0.36, 0.24, 0)
     assembly.rotation.set(0.08, -0.14, -0.025)
     scene.add(assembly)
 
-    const frame = metal(0x122d37)
-    const dark = metal(0x071216, 0.32)
-    const machine = metal(0x274953, 0.18)
-    const armMetal = metal(0x1b596a, 0.16)
+    const frame = metal(0x173a45, 0.2)
+    const dark = metal(0x050d10, 0.28)
+    const machine = metal(0x315661, 0.16)
+    const armMetal = metal(0x286b7c, 0.14)
     const cyan = new THREE.MeshBasicMaterial({ color: 0x49c7ff, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending })
-    const blue = new THREE.MeshBasicMaterial({ color: 0x21bee9, transparent: true, opacity: 0.42, blending: THREE.AdditiveBlending, depthWrite: false })
-    const laserWhite = new THREE.MeshBasicMaterial({ color: 0xe9fbff, transparent: true, opacity: 0.98, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false })
+    const blue = new THREE.MeshBasicMaterial({ color: 0x21bee9, transparent: true, opacity: 0.34, blending: THREE.AdditiveBlending, depthWrite: false })
+    const laserWhite = new THREE.MeshBasicMaterial({ color: 0xf4fdff, transparent: true, opacity: 0.92, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false })
     const bladeHaloFar = bladeEnergyMaterial(0x006fff, 0.4)
     const bladeHaloWide = bladeEnergyMaterial(0x00b7ff, 0.5)
     const bladeAura = bladeEnergyMaterial(0x64efff, 0.72)
@@ -155,7 +155,8 @@ function initializeScene(root: HTMLDivElement) {
     const forgeGlow = new THREE.MeshBasicMaterial({ color: 0xff8c2e, transparent: true, opacity: 0.78, blending: THREE.AdditiveBlending })
 
     const bench = new THREE.Group()
-    bench.position.y = -2.1
+    bench.scale.set(0.84, 0.78, 0.84)
+    bench.position.y = -1.86
     assembly.add(bench)
     const benchSurface = chamferedPlate(6.9, 2.18, 0.3, 0.18, metal(0x102831, 0.25))
     bench.add(benchSurface)
@@ -213,7 +214,7 @@ function initializeScene(root: HTMLDivElement) {
     const bladeWideHaloMesh = new THREE.Mesh(new THREE.PlaneGeometry(6.24, 1.34), bladeHaloWide)
     bladeWideHaloMesh.position.z = -0.28
     blade.add(bladeWideHaloMesh)
-    const bladeOuter = new THREE.Mesh(new THREE.ExtrudeGeometry(bladeShape(outerProfile), { depth: 0.22, bevelEnabled: true, bevelSegments: 3, bevelSize: 0.035, bevelThickness: 0.035 }), new THREE.MeshPhysicalMaterial({ color: 0x021d2d, emissive: 0x0496ca, emissiveIntensity: 1.65, metalness: 0.28, roughness: 0.27, transparent: false, clearcoat: 0.32, clearcoatRoughness: 0.28 }))
+    const bladeOuter = new THREE.Mesh(new THREE.ExtrudeGeometry(bladeShape(outerProfile), { depth: 0.22, bevelEnabled: true, bevelSegments: 4, bevelSize: 0.045, bevelThickness: 0.04 }), new THREE.MeshPhysicalMaterial({ color: 0x062432, emissive: 0x037fa8, emissiveIntensity: 1.05, metalness: 0.58, roughness: 0.22, transparent: false, clearcoat: 0.74, clearcoatRoughness: 0.16, envMapIntensity: 1.45 }))
     bladeOuter.position.z = -0.09
     blade.add(bladeOuter)
     const bladeAuraMesh = new THREE.Mesh(new THREE.PlaneGeometry(6.05, 1.04), bladeAura)
@@ -367,19 +368,20 @@ function initializeScene(root: HTMLDivElement) {
     const dust = new THREE.Points(ambientParticles, new THREE.PointsMaterial({ color: 0x49c7ff, size: 0.018, transparent: true, opacity: 0.33, sizeAttenuation: true }))
     assembly.add(dust)
 
-    assembly.add(new THREE.HemisphereLight(0x9de7ff, 0x030606, 2.2))
+    assembly.add(new THREE.HemisphereLight(0x9de7ff, 0x020506, 1.8))
     const keyLight = new THREE.DirectionalLight(0xe5f9ff, 2.6)
     keyLight.position.set(-3.4, 4, 5.2)
     assembly.add(keyLight)
-    const bladeLight = new THREE.PointLight(0x38c9ff, 32, 7, 2)
+    const bladeLight = new THREE.PointLight(0x38c9ff, 24, 7, 2)
     bladeLight.position.set(-0.4, -0.2, 2.8)
     assembly.add(bladeLight)
-    const forgeLight = new THREE.PointLight(0xff8f17, 72, 5.5, 2)
+    const forgeLight = new THREE.PointLight(0xff8f17, 52, 5.5, 2)
     forgeLight.position.set(1.1, -0.4, 2.2)
     assembly.add(forgeLight)
 
     const pointer = new THREE.Vector2(0.66, 0.5)
     root.dataset.forgeBench = 'refractory-workbench'
+    root.dataset.platformPosition = 'elevated'
     root.dataset.forgeOutline = 'bench-only'
     root.dataset.benchSurface = 'layered-industrial'
     root.dataset.benchGuide = 'removed'
@@ -518,17 +520,17 @@ onBeforeUnmount(() => disposeScene?.())
 </script>
 
 <template>
-  <div ref="sceneRoot" class="blade-forge-scene" aria-hidden="true">
+  <div ref="sceneRoot" class="blade-forge-scene" data-platform-position="elevated" data-bench-scale="compact" aria-hidden="true">
     <div class="forge-fallback"><span></span></div>
   </div>
 </template>
 
 <style scoped>
-.blade-forge-scene { height: min(84vh, 740px); pointer-events: none; position: absolute; right: clamp(-9rem, -7vw, -3rem); top: clamp(0.5rem, 2vh, 1.5rem); width: min(82vw, 1180px); z-index: -1; }
+.blade-forge-scene { height: min(84vh, 740px); opacity: .9; pointer-events: none; position: absolute; right: clamp(-8rem, -5vw, 0rem); top: clamp(-1rem, 0vh, 0.5rem); width: min(76vw, 1080px); z-index: 1; }
 .blade-forge-scene.webgl-ready .forge-fallback { display: none; }
 .blade-forge-scene :deep(canvas) { height: 100%; inset: 0; position: absolute; width: 100%; }
 .forge-fallback { border: 1px solid color-mix(in srgb, var(--electric) 45%, transparent); height: 28%; left: 9%; position: absolute; top: 58%; transform: perspective(420px) rotateX(58deg); width: 76%; }
 .forge-fallback::before { background: linear-gradient(90deg, transparent, var(--electric), transparent); box-shadow: 0 0 22px var(--electric); content: ''; height: 3px; left: 18%; position: absolute; top: -63%; transform: rotate(-4deg); width: 68%; }
 .forge-fallback span { background: #ffad26; box-shadow: 0 0 18px #ffad26; height: 9px; left: 64%; position: absolute; top: -58%; width: 9px; }
-@media (max-width: 760px) { .blade-forge-scene { height: 480px; opacity: .82; right: -14rem; top: 17%; width: 650px; } }
+@media (max-width: 760px) { .blade-forge-scene { height: 440px; opacity: .5; right: -13rem; top: 19%; width: 620px; } }
 </style>
