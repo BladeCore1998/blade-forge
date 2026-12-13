@@ -1,20 +1,27 @@
 :root {
-  --font-ui: "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
-  --font-display: Bahnschrift, "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+  --font-ui: Arial, "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+  --font-display: var(--font-ui);
   --font-mono: "Cascadia Mono", Consolas, monospace;
-  --surface: #101312;
-  --surface-raised: #181d1a;
-  --ink: #edf3ee;
-  --muted: #9aa59c;
-  --line: #304038;
-  --acid: #c9f84a;
-  --electric: #49c7ff;
+  --surface: #0b0d0f;
+  --panel: #111417;
+  --surface-raised: #191c20;
+  --ink: #f7f9fb;
+  --muted: #a4abb3;
+  --line: #2a2e32;
+  --acid: #c1fa47;
+  --electric: #68ccff;
+  --header-height: 72px;
+  color-scheme: dark;
   --danger: #ff7b72;
   --radius: 8px;
   color: var(--ink);
   background: var(--surface);
   font-family: var(--font-ui);
   font-variant-numeric: tabular-nums lining-nums;
+}
+
+@media (max-width: 980px), (max-height: 800px) {
+  :root { --header-height: 62px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

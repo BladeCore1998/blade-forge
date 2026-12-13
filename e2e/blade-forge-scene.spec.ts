@@ -1,91 +1,94 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Locator } from '@playwright/test'
 
-test('Blade Forge scene initializes a WebGL drawing surface', async ({ page }) => {
+async function sample(canvas: Locator) {
+  return canvas.evaluate((node: HTMLCanvasElement) => {
+    const { width, height } = node
+    const image = document.createElement('canvas')
+    image.width = width
+    image.height = height
+    const ctx = image.getContext('2d')!
+    ctx.drawImage(node, 0, 0)
+    const rgba = ctx.getImageData(0, 0, width, height).data
+    let pixels = 0,
+      brightness = 0,
+      margin = Infinity
+    for (let i = 0; i < rgba.length; i += 4) {
+      if (rgba[i + 3] < 190) continue
+      const x = (i / 4) % width,
+        y = Math.floor(i / 4 / width)
+      pixels++
+      brightness += rgba[i] + rgba[i + 1]
+      margin = Math.min(margin, x, y, width - x - 1, height - y - 1)
+    }
+    return { pixels, brightness, margin }
+  })
+}
+
+test('铸剑台和剑身可独立触发联动，拖动只调整视角', async ({ page, isMobile }) => {
+  test.setTimeout(90000)
   await page.goto('/')
-
-  const canvas = page.locator('.blade-forge-scene canvas')
-  await expect(canvas).toBeVisible()
-  await expect(page.locator('.forge-fallback')).toBeHidden()
-
-  await expect.poll(async () => canvas.evaluate((element) => {
-    const canvasElement = element as HTMLCanvasElement
-    const context = canvasElement.getContext('webgl2') ?? canvasElement.getContext('webgl')
-
-    return Boolean(context && canvasElement.width > 0 && canvasElement.height > 0)
-  }), { timeout: 3000 }).toBe(true)
-})
-
-test('Blade Forge scene identifies its load-bearing refractory forge bench', async ({ page }) => {
-  await page.goto('/')
-
-  await expect(page.locator('.blade-forge-scene')).toHaveAttribute('data-forge-bench', 'refractory-workbench')
-})
-
-test('Blade Forge scene keeps the bench outline local without a floating arena frame', async ({ page }) => {
-  await page.goto('/')
-
-  await expect(page.locator('.blade-forge-scene')).toHaveAttribute('data-forge-outline', 'bench-only')
-  await expect(page.locator('.blade-forge-scene')).toHaveAttribute('data-bench-surface', 'layered-industrial')
-})
-
-test('Blade Forge scene removes the stray front guide line from the bench', async ({ page }) => {
-  await page.goto('/')
-
-  await expect(page.locator('.blade-forge-scene')).toHaveAttribute('data-bench-guide', 'removed')
-})
-
-test('Blade Forge scene initializes a concentrated laser finishing contact', async ({ page }) => {
-  await page.goto('/')
-
-  await expect(page.locator('.blade-forge-scene')).toHaveAttribute('data-laser-finish', 'plasma-strike')
-})
-
-test('Blade Forge scene initializes a concentrated blade energy envelope', async ({ page }) => {
-  await page.goto('/')
-
-  await expect(page.locator('.blade-forge-scene')).toHaveAttribute('data-blade-edge', 'energy-envelope')
-})
-
-test('Blade Forge scene uses a softened volumetric energy field', async ({ page }) => {
-  await page.goto('/')
-
-  await expect(page.locator('.blade-forge-scene')).toHaveAttribute('data-energy-field', 'soft-volumetric')
-})
-
-test('Blade Forge scene tapers the blade from the emitter instead of using a square root', async ({ page }) => {
-  await page.goto('/')
-
-  await expect(page.locator('.blade-forge-scene')).toHaveAttribute('data-blade-root', 'tapered-emitter')
-})
-
-test('Blade Forge scene uses reinforced physical cradle supports', async ({ page }) => {
-  await page.goto('/')
-
-  await expect(page.locator('.blade-forge-scene')).toHaveAttribute('data-blade-cradle', 'reinforced-industrial')
-  await expect(page.locator('.blade-forge-scene')).toHaveAttribute('data-cradle-contact', 'dark-pad')
-  await expect(page.locator('.blade-forge-scene')).toHaveAttribute('data-cradle-accent', 'removed')
-})
-
-test('mouse movement steers the laser polishing focus across the blade', async ({ page }) => {
-  await page.goto('/')
-
   const scene = page.locator('.blade-forge-scene')
-  const bounds = await scene.boundingBox()
-  if (!bounds) throw new Error('Blade Forge scene bounds are unavailable')
+  const canvas = scene.locator('canvas')
+  await expect(scene.getByRole('button', { name: '唤醒铸剑台' })).toBeVisible({ timeout: 30000 })
+  await expect(page.locator('.forge-fallback')).toHaveCount(0)
+  await expect.poll(async () => (await sample(canvas)).pixels, { timeout: 15000 }).toBeGreaterThan(1000)
+  const start = await sample(canvas)
+  expect(start.margin).toBeGreaterThan(1)
+  await expect.poll(async () => (await sample(canvas)).brightness).not.toBe(start.brightness)
+  const box = (await canvas.boundingBox())!
+  const pick = async (x: number, y: number) => {
+    const position = { x: box.width * x, y: box.height * y }
+    if (isMobile) await canvas.tap({ position })
+    else await canvas.click({ position })
+  }
+  await pick(0.5, 0.7)
+  await expect(scene).toHaveAttribute('data-resonance', 'forge')
+  await pick(0.48, 0.32)
+  await expect(scene).toHaveAttribute('data-resonance', 'blade')
+  await expect(scene).toHaveAttribute('data-resonance', 'idle', { timeout: 20000 })
+  await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.7)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width * 0.64, box.y + box.height * 0.7, { steps: 4 })
+  await page.mouse.up()
+  await expect(scene).toHaveAttribute('data-resonance', 'idle')
+  expect((await sample(canvas)).margin).toBeGreaterThan(1)
+  await scene.getByTitle('视角复位').click()
+  await scene.getByTitle('查看大图').click()
+  await expect(page.getByRole('dialog')).toBeVisible()
+  const file = scene.locator('input[type=file]')
+  await file.setInputFiles('public/forge.glb')
+  await expect(scene.getByTitle('恢复铸剑台')).toBeVisible()
+  await expect(scene.getByRole('button', { name: '唤醒铸剑台' })).toHaveCount(0)
+  await scene.getByTitle('恢复铸剑台').click()
+  await expect(scene.getByRole('button', { name: '唤醒铸剑台' })).toBeVisible()
+  await scene.getByTitle('自动旋转').focus()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+})
 
-  const viewport = page.viewportSize()
-  if (!viewport) throw new Error('Viewport size is unavailable')
+test('低动态模式保留键盘触发和缩放', async ({ page }) => {
+  test.setTimeout(60000)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/')
+  const scene = page.locator('.blade-forge-scene')
+  await expect(scene.getByTitle('播放动效')).toBeVisible({ timeout: 30000 })
+  const canvas = scene.locator('canvas')
+  await expect.poll(async () => (await sample(canvas)).pixels).toBeGreaterThan(1000)
+  const idle = await sample(canvas)
+  await scene.getByTitle('唤醒铸剑台').press('Enter')
+  await expect(scene).toHaveAttribute('data-resonance', 'forge')
+  await expect.poll(async () => (await sample(canvas)).brightness).not.toBe(idle.brightness)
+  await scene.getByTitle('放大', { exact: true }).click()
+  await expect.poll(async () => (await sample(canvas)).pixels).toBeGreaterThan(idle.pixels * 1.1)
+})
 
-  const visibleLeft = Math.max(bounds.x, 1)
-  const visibleRight = Math.min(bounds.x + bounds.width, viewport.width - 1)
-  const firstX = visibleLeft + (visibleRight - visibleLeft) * 0.3
-  const secondX = visibleLeft + (visibleRight - visibleLeft) * 0.7
-  const y = Math.max(bounds.y + 1, Math.min(bounds.y + bounds.height - 1, viewport.height * 0.52))
-  const expectedControl = (x: number) => String(Math.round(((x - bounds.x) / bounds.width) * 100))
-
-  await page.mouse.move(firstX, y)
-  await expect(scene).toHaveAttribute('data-laser-control', expectedControl(firstX))
-
-  await page.mouse.move(secondX, y)
-  await expect(scene).toHaveAttribute('data-laser-control', expectedControl(secondX))
+test('WebGL 不可用时展示静态图，仍可进入实验区', async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(window, 'WebGL2RenderingContext', { value: undefined }))
+  await page.goto('/')
+  await expect(page.locator('.blade-forge-scene canvas')).toHaveCount(0)
+  await expect
+    .poll(() => page.locator('.forge-fallback').evaluate((img: HTMLImageElement) => img.naturalWidth))
+    .toBeGreaterThan(0)
+  await page.locator('.primary').click()
+  await expect(page.locator('#experiments')).toBeInViewport()
 })

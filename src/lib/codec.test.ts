@@ -1,7 +1,34 @@
 import { describe, expect, it } from 'vitest'
-import { convertCodec } from './codec'
+import { convertCodec, reverseSteps, runCodec, type CodecStep } from './codec'
 
 describe('convertCodec', () => {
+  it.each(['base64url', 'component', 'unicode', 'html', 'hex', 'binary', 'string'] as const)('round-trips %s', mode => {
+    const source = '\uFEFF文本 🌐 <&>"\n\\u0000'
+    const result = convertCodec(mode, 'encode', source)
+    expect(result.ok).toBe(true)
+    if (result.ok) expect(convertCodec(mode, 'decode', result.value)).toEqual({ ok: true, value: source })
+  })
+
+  it('distinguishes URL parameters, URL-safe Base64, bytes and numeric entities', () => {
+    expect(convertCodec('component', 'encode', 'a=b&x')).toEqual({ ok: true, value: 'a%3Db%26x' })
+    expect(convertCodec('base64url', 'encode', '🌐')).toEqual({ ok: true, value: '8J-MkA' })
+    expect(convertCodec('hex', 'encode', '好')).toEqual({ ok: true, value: 'e5 a5 bd' })
+    expect(convertCodec('binary', 'encode', 'A')).toEqual({ ok: true, value: '01000001' })
+    expect(convertCodec('html', 'decode', '&#x4f60;&#22909;')).toEqual({ ok: true, value: '你好' })
+    expect(convertCodec('string', 'decode', 'true').ok).toBe(false)
+    expect(convertCodec('binary', 'decode', '100').ok).toBe(false)
+    expect(convertCodec('hex', 'decode', 'ff').ok).toBe(false)
+  })
+
+  it('inverts both stages and reports the failing line and stage', () => {
+    const steps: CodecStep[] = [{ mode: 'component', direction: 'encode' }, { mode: 'base64', direction: 'encode' }]
+    const text = '你好\n\nA&B\n'
+    const result = runCodec(text, steps, true, 2)
+    expect(result.ok).toBe(true)
+    if (result.ok) expect(runCodec(result.value, reverseSteps(steps), true, 2)).toEqual({ ok: true, value: text })
+    expect(runCodec('YQ==\nJQ==', reverseSteps(steps), true, 2)).toMatchObject({ ok: false, error: expect.stringContaining('第 2 行 · 步骤 2') })
+  })
+
   it('encodes and decodes UTF-8 Base64', () => {
     expect(convertCodec('base64', 'encode', '你好')).toEqual({ ok: true, value: '5L2g5aW9' })
     expect(convertCodec('base64', 'decode', '5L2g5aW9')).toEqual({ ok: true, value: '你好' })

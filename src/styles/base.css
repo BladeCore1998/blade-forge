@@ -31,3 +31,14 @@ button {
 button {
   cursor: pointer;
 }
+
+.frame { width: min(86%, 1300px); margin-inline: auto; }
+.unit[data-unit="codec"] { --accent: var(--acid); }
+.unit[data-unit="json-diff"] { --accent: var(--electric); }
+.unit[data-unit="galaxy"] { --accent: #ffb86e; }
+.unit[data-unit="aurora"] { --accent: #55f1c8; }
+.unit[data-unit="kaleidoscope"] { --accent: #ffa2cc; }
+.unit-label { color: var(--accent); font: 11px/1.5 var(--font-mono); }
+:is(a, button, [tabindex]):focus-visible { outline: 2px solid var(--acid); outline-offset: 3px; }
+@media (max-width: 1140px) { .frame { width: 90%; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }

@@ -1,3 +1,11 @@
+export const studios = [
+  { id: 'galaxy', label: '03 / PARTICLE GALAXY', title: '粒子星系', to: '/tools/galaxy' },
+  { id: 'aurora', label: '04 / AURORA LOOM', title: '极光织机', to: '/tools/aurora' },
+  { id: 'kaleidoscope', label: '05 / KALEIDOSCOPE', title: '万花光绘', to: '/tools/kaleidoscope' },
+] as const
+
+export type Studio = typeof studios[number]
+
 export const siteConfig = {
   name: 'Blade Forge',
   author: 'Blade Core',
@@ -12,14 +20,21 @@ export const siteConfig = {
   },
   units: [
     {
+      id: 'codec',
+      label: '01 / CODEC WORKBENCH',
       title: '编解码工作台',
-      description: '本地完成常用文本编码、解码与格式转换。',
+      description: '在本地完成文本编解码与格式转换。',
       to: '/tools/codec',
     },
     {
+      id: 'json-diff',
+      label: '02 / JSON DIFF INSPECTOR',
       title: 'JSON 对比检查器',
-      description: '以结构化差异定位 JSON 的新增、删除与修改。',
+      description: '按路径查看 JSON 的增删与修改。',
       to: '/tools/json-diff',
     },
+    ...studios,
   ],
 } as const
+
+export type Experiment = typeof siteConfig.units[number]

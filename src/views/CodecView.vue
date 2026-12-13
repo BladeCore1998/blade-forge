@@ -1,41 +1,47 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import { ArrowLeftRight, Clipboard, Download, FileText, Trash2 } from 'lucide-vue-next'
+import { ArrowRight, Clipboard, Download } from 'lucide-vue-next'
 import ToolShell from '../components/ToolShell.vue'
 import ToolIconButton from '../components/ToolIconButton.vue'
-import ToolEditorGroup from '../components/ToolEditorGroup.vue'
-import { convertCodec, type CodecDirection, type CodecMode } from '../lib/codec'
+import ToolWorkbench from '../components/ToolWorkbench.vue'
+import ToolEditor from '../components/ToolEditor.vue'
+import { codecModes, reverseSteps, runCodec, type CodecIndent, type CodecMode, type CodecStep } from '../lib/codec'
 import { useToolActions } from '../lib/tool-actions'
 
-const mode = ref<CodecMode>('base64')
-const direction = ref<CodecDirection>('encode')
+const defaults = (): CodecStep[] => [{ mode: 'base64', direction: 'encode' }]
+const steps = ref(defaults())
+const indent = ref<CodecIndent>(2)
+const byLine = ref(false)
 const input = ref('')
 const lastValidResult = ref('')
 const hasResult = ref(false)
 const error = ref('')
 const { message, failed, busy, reset, copy, download } = useToolActions()
-const inputLength = computed(() => Array.from(input.value).length)
-const outputLength = computed(() => Array.from(lastValidResult.value).length)
 const canUseResult = computed(() => hasResult.value && !error.value)
-const directionOptions = computed(() => mode.value === 'json'
-  ? [{ value: 'format', label: '格式化' }, { value: 'minify', label: '压缩' }]
-  : [{ value: 'encode', label: '编码' }, { value: 'decode', label: '解码' }])
+const ambiguousLines = ref(false)
+const canSwap = computed(() => canUseResult.value && !!lastValidResult.value && !ambiguousLines.value)
+const hasFormat = computed(() => steps.value.some(step => step.direction === 'format'))
+const chained = computed({
+  get: () => steps.value.length === 2,
+  set: (enabled: boolean) => {
+    if (enabled) steps.value.push({ mode: 'component', direction: 'encode' })
+    else steps.value.pop()
+  },
+})
+const directions = { encode: '编码', decode: '解码', format: '格式化', minify: '压缩' }
+const summary = computed(() => steps.value.map(s => codecModes[s.mode] + ' ' + directions[s.direction]).join(' → '))
+const inputBytes = computed(() => new TextEncoder().encode(input.value).length)
+const outputBytes = computed(() => new TextEncoder().encode(lastValidResult.value).length)
+const maxBytes = computed(() => Math.max(1, inputBytes.value, canUseResult.value ? outputBytes.value : 0))
 
-watch(mode, () => {
-  direction.value = mode.value === 'json' ? 'format' : 'encode'
-  lastValidResult.value = ''
-  hasResult.value = false
-}, { flush: 'sync' })
-
-watch([mode, direction, input], () => {
+watch([steps, input, byLine, indent], () => {
   reset()
   if (!input.value) {
-    error.value = ''
-    lastValidResult.value = ''
-    hasResult.value = false
+    clearAll()
     return
   }
-  const result = convertCodec(mode.value, direction.value, input.value)
+  const result = runCodec(input.value, steps.value, byLine.value, indent.value)
+  ambiguousLines.value = !!result.ambiguousLines
   if (result.ok) {
     lastValidResult.value = result.value
     hasResult.value = true
@@ -43,10 +49,24 @@ watch([mode, direction, input], () => {
   } else {
     error.value = result.error
   }
-}, { immediate: true })
+}, { deep: true })
+
+function changeMode(step: CodecStep, event: Event) {
+  step.mode = (event.target as HTMLSelectElement).value as CodecMode
+  step.direction = step.mode === 'json' ? 'format' : 'encode'
+  hasResult.value = false
+  lastValidResult.value = ''
+}
+
+function resetSettings() {
+  steps.value = defaults()
+  byLine.value = false
+  indent.value = 2
+}
 
 function clearAll() {
   input.value = ''
+  ambiguousLines.value = false
   lastValidResult.value = ''
   hasResult.value = false
   error.value = ''
@@ -54,62 +74,88 @@ function clearAll() {
 }
 
 function swapValues() {
-  if (!canUseResult.value) return
+  if (!canSwap.value) return
   input.value = lastValidResult.value
-  direction.value = ({ encode: 'decode', decode: 'encode', format: 'minify', minify: 'format' } as const)[direction.value]
+  steps.value = reverseSteps(steps.value)
 }
 
 function loadExample() {
-  const examples = { base64: '你好，Blade Forge!', url: 'https://example.com/search?q=你好 world', unicode: '你好 👋', json: '{"name":"Blade Forge","tools":["codec","json-diff"],"local":true}' }
-  const example = examples[mode.value]
-  if (direction.value === 'decode') {
-    const encoded = convertCodec(mode.value, 'encode', example)
-    input.value = encoded.ok ? encoded.value : example
-  } else input.value = example
+  const first = steps.value[0]!
+  const examples = {
+    base64: '你好，Blade Forge!', base64url: 'Blade Forge / 工具箱 🚀',
+    url: 'https://example.com/search?q=你好 world', component: '实验 & 设计 / 2026',
+    unicode: '你好 👋', html: '<span title="Blade Forge">A & B</span>',
+    string: 'Blade Forge\n"Hello, world!"', json: '{"name":"Blade Forge","tools":["codec","json-diff"],"local":true}',
+    hex: 'Blade Forge · 十六进制', binary: 'Blade',
+  }
+  let text = examples[first.mode]
+  if (byLine.value) text = text.replace(/\n/g, ' ')
+  const source = byLine.value ? text + '\n' + (first.mode === 'json' ? '{"local":true}' : 'Blade Core') : text
+  const prepare = first.direction === 'decode' ? runCodec(source, reverseSteps([first]), byLine.value, indent.value) : null
+  input.value = prepare?.ok ? prepare.value : source
 }
 
 function downloadResult() {
-  if (canUseResult.value) download(lastValidResult.value, mode.value === 'json' ? 'converted.json' : 'converted.txt')
+  const finalMode = steps.value[steps.value.length - 1]!.mode
+  if (canUseResult.value) download(lastValidResult.value, finalMode === 'json' && !byLine.value ? 'converted.json' : 'converted.txt')
 }
 
 onBeforeUnmount(reset)
 </script>
 
 <template>
-  <ToolShell title="编解码工作台" description="Base64、URL、Unicode 转义与 JSON">
-    <section class="tool-toolbar" aria-label="转换控制">
-      <div class="tool-actions codec-selects">
-        <label class="tool-select">转换类型<select v-model="mode" aria-label="转换类型"><option value="base64">Base64</option><option value="url">URL</option><option value="unicode">Unicode 转义</option><option value="json">JSON</option></select></label>
-        <label class="tool-select">转换方向<select v-model="direction" aria-label="转换方向"><option v-for="option in directionOptions" :key="option.value" :value="option.value">{{ option.label }}</option></select></label>
-      </div>
-      <div class="tool-actions">
-        <ToolIconButton label="填入示例" :disabled="!!input" @click="loadExample"><FileText :size="17" /></ToolIconButton>
-        <ToolIconButton label="交换输入与结果" :disabled="!canUseResult" @click="swapValues"><ArrowLeftRight :size="17" /></ToolIconButton>
-        <ToolIconButton label="清空" :disabled="!input && !hasResult" @click="clearAll"><Trash2 :size="17" /></ToolIconButton>
-      </div>
-    </section>
-    <ToolEditorGroup>
-      <div class="tool-editor">
-        <div class="editor-heading"><label for="codec-input">输入</label><span class="editor-meta">{{ inputLength.toLocaleString() }} 字符</span></div>
-        <textarea id="codec-input" v-model="input" aria-label="输入内容" :aria-invalid="!!error" :aria-describedby="error ? 'codec-error' : undefined" placeholder="输入内容…" spellcheck="false"></textarea>
-        <p v-if="error" id="codec-error" class="error" role="alert">错误：{{ error }}</p>
-      </div>
-      <div class="tool-editor">
-        <div class="editor-heading">
-          <label for="codec-output">{{ error && hasResult ? '上次有效结果' : '结果' }}</label>
-          <div class="tool-actions"><span class="editor-meta">{{ outputLength.toLocaleString() }} 字符</span>
-            <ToolIconButton label="复制结果" :disabled="!canUseResult || busy" @click="copy(lastValidResult)"><Clipboard :size="16" /></ToolIconButton>
-            <ToolIconButton label="下载结果" :disabled="!canUseResult" @click="downloadResult"><Download :size="16" /></ToolIconButton>
-          </div>
+  <ToolShell unit="codec">
+    <ToolWorkbench settings="转换参数" :summary="summary" swap-label="交换输入与结果" clear-label="清空"
+      :empty="!input" :can-swap="canSwap" :message="message || (ambiguousLines ? '有记录转为空值或多行，无法逐行反向转换。' : '')" :failed="failed"
+      @clear="clearAll" @swap="swapValues" @example="loadExample" @reset="resetSettings">
+      <template #default="{ wrap }">
+        <ToolEditor id="codec-input" v-model="input" label="输入内容" title="输入" :wrap="wrap"
+          :error="error ? '错误：' + error : ''" placeholder="输入文本或拖入文件…">
+          <ToolIconButton label="复制输入" :disabled="!input || busy" @click="copy(input)"><Clipboard :size="16" /></ToolIconButton>
+        </ToolEditor>
+        <ToolEditor id="codec-output" :model-value="lastValidResult" label="转换结果" :wrap="wrap"
+          :title="error && hasResult ? '上次有效结果' : '转换结果'" :placeholder="summary" readonly>
+          <ToolIconButton label="复制结果" :disabled="!canUseResult || busy" @click="copy(lastValidResult)"><Clipboard :size="16" /></ToolIconButton>
+        </ToolEditor>
+      </template>
+      <template #export>
+        <ToolIconButton label="下载结果" :disabled="!canUseResult" @click="downloadResult"><Download :size="18" /></ToolIconButton>
+      </template>
+      <template #settings>
+        <div v-for="(step, i) in steps" :key="i" class="codec-step">
+          <label class="field">{{ i ? '第二步' : chained ? '第一步' : '转换类型' }}
+            <select :value="step.mode" :aria-label="i ? '第二步类型' : '转换类型'" @change="changeMode(step, $event)">
+              <option v-for="(name, mode) in codecModes" :key="mode" :value="mode">{{ name }}</option>
+            </select>
+          </label>
+          <label class="field">方向
+            <select v-model="step.direction" :aria-label="i ? '第二步方向' : '转换方向'">
+              <template v-if="step.mode === 'json'"><option value="format">格式化</option><option value="minify">压缩</option></template>
+              <template v-else><option value="encode">编码</option><option value="decode">解码</option></template>
+            </select>
+          </label>
         </div>
-        <textarea id="codec-output" :value="lastValidResult" aria-label="转换结果" placeholder="暂无结果" readonly spellcheck="false"></textarea>
-      </div>
-    </ToolEditorGroup>
-    <p class="tool-feedback" :class="{ 'is-error': failed }" role="status">{{ message }}</p>
+        <label v-if="hasFormat" class="field">JSON 缩进
+          <select v-model="indent" aria-label="JSON 缩进"><option :value="2">2 空格</option><option :value="4">4 空格</option><option :value="'\t'">Tab</option></select>
+        </label>
+        <label class="switch-row">串联转换<input v-model="chained" type="checkbox" /></label>
+        <label class="switch-row">逐行处理<input v-model="byLine" type="checkbox" /></label>
+        <div class="byte-meter">
+          <div>UTF-8 <span v-if="canUseResult">{{ inputBytes.toLocaleString() }} B <ArrowRight :size="14" /> {{ outputBytes.toLocaleString() }} B</span><span v-else>—</span></div>
+          <div class="track"><i :style="{ width: inputBytes / maxBytes * 100 + '%' }"></i></div>
+          <div class="track"><i :style="{ width: canUseResult ? outputBytes / maxBytes * 100 + '%' : '0%' }"></i></div>
+        </div>
+      </template>
+    </ToolWorkbench>
   </ToolShell>
 </template>
 
 <style scoped>
-.codec-selects { flex-wrap: wrap; gap: 16px; }
-@media (max-width: 720px) { .codec-selects { flex-shrink: 1; width: 100%; } }
+.codec-step { display: grid; grid-template-columns: minmax(0, 1fr) 95px; gap: 10px; }
+.byte-meter { border-top: 1px solid var(--line); padding-top: 18px; font: 12px var(--font-mono); color: var(--muted); }
+.byte-meter div:first-child, .byte-meter span { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.byte-meter span { color: var(--ink); }
+.track { margin-top: 10px; background: var(--surface-raised); height: 4px; }
+.track i { display: block; background: var(--muted); height: 100%; }
+.track:last-child i { background: var(--accent); }
 </style>
