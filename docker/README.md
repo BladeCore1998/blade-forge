@@ -8,6 +8,14 @@ docker compose -f docker/compose.yaml up --build -d
 
 服务启动后访问 `http://localhost:8000`。
 
+构建默认使用 npm 官方源。若构建机访问该源时出现 `ECONNRESET`，可通过 `NPM_REGISTRY` 指定可访问且受信任的镜像源。安装固定版本的 pnpm 和下载项目依赖都会使用该源。
+
+```bash
+NPM_REGISTRY=https://registry.npmmirror.com docker compose -f docker/compose.yaml up --build -d
+```
+
+直接使用 `docker build` 时可添加 `--build-arg NPM_REGISTRY=https://registry.npmmirror.com`。
+
 停止并删除容器：
 
 ```bash

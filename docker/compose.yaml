@@ -3,6 +3,8 @@ services:
     build:
       context: ..
       dockerfile: docker/Dockerfile
+      args:
+        - NPM_REGISTRY
     image: blade-forge:${IMAGE_TAG:-local}
     container_name: blade-forge
     ports:

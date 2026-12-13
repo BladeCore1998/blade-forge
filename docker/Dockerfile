@@ -4,10 +4,13 @@ FROM node:22-alpine AS builder
 
 WORKDIR /app
 
-RUN corepack enable
+ARG NPM_REGISTRY=https://registry.npmjs.org
+COPY package.json ./
+RUN npm install --global --registry="$NPM_REGISTRY" --fetch-retries=3 \
+    "$(node -p 'require("./package.json").packageManager')"
 
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-RUN pnpm install --frozen-lockfile
+COPY pnpm-lock.yaml pnpm-workspace.yaml ./
+RUN pnpm install --frozen-lockfile --registry="$NPM_REGISTRY"
 
 COPY . .
 RUN pnpm build
