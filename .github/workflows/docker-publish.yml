@@ -62,6 +62,19 @@ jobs:
           docker compose -f docker/docker-compose.common.yml up -d --wait
           docker compose -f docker/docker-compose.yml up -d --pull never --wait
           python3 deploy/smoke.py
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: 通过网关验证浏览器路由和 FastAPI 资料
+        working-directory: front
+        env:
+          E2E_GATEWAY: http://127.0.0.1:8000
+          E2E_API: "1"
+        run: |
+          npm install --global "$(node -p 'require("./package.json").packageManager')"
+          pnpm install --frozen-lockfile
+          pnpm exec playwright install --with-deps chromium-headless-shell
+          pnpm exec playwright test e2e/navigation.spec.ts --project=desktop --workers=1
       - name: 记录容器日志
         if: failure()
         run: |

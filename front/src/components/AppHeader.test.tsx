@@ -1,11 +1,40 @@
 import { render, cleanup, fireEvent } from '@testing-library/react'
-import { afterEach as cleanAfter } from 'vitest'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import AppHeader from './AppHeader'
+import { themeStorageKey } from '../lib/theme'
 
-cleanAfter(cleanup)
+afterEach(() => {
+  cleanup()
+  vi.restoreAllMocks()
+  localStorage.removeItem(themeStorageKey)
+  delete document.documentElement.dataset.theme
+})
 
 describe('AppHeader', () => {
+  it('默认使用暗黑主题，切换时更新按钮和浏览器偏好', () => {
+    const { getByRole } = render(<AppHeader />)
+    const root = document.documentElement
+    expect(root.dataset.theme).toBe('dark')
+    const toggle = getByRole('button', { name: '切换到明亮主题' })
+    expect(toggle.title).toBe('切换到明亮主题')
+    fireEvent.click(toggle)
+    expect(root.dataset.theme).toBe('light')
+    expect(localStorage.getItem(themeStorageKey)).toBe('light')
+    fireEvent.click(getByRole('button', { name: '切换到暗黑主题' }))
+    expect(root.dataset.theme).toBe('dark')
+    expect(localStorage.getItem(themeStorageKey)).toBe('dark')
+  })
+
+  it('沿用首屏恢复的明亮主题，写入偏好失败时仍能切换', () => {
+    document.documentElement.dataset.theme = 'light'
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('禁止存储', 'SecurityError')
+    })
+    const { getByRole } = render(<AppHeader />)
+    fireEvent.click(getByRole('button', { name: '切换到暗黑主题' }))
+    expect(document.documentElement.dataset.theme).toBe('dark')
+  })
+
   it('renders the Forge mark, section navigation, and GitHub navigation', async () => {
     const { container } = render(<AppHeader />)
 

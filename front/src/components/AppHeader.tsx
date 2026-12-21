@@ -1,9 +1,42 @@
-'use client'
-
-import { useState } from 'react'
-import { ArrowUpRight, Menu, X } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { ArrowUpRight, Menu, Moon, Sun, X } from 'lucide-react'
 import ForgeMark from './ForgeMark'
 import { siteConfig } from '../config/site'
+import { themeStorageKey } from '../lib/theme'
+
+function ThemeToggle() {
+  const [light, setLight] = useState(false)
+  const label = light ? '切换到暗黑主题' : '切换到明亮主题'
+
+  function applyTheme(theme: 'light' | 'dark') {
+    const root = document.documentElement
+    root.dataset.theme = theme
+    setLight(theme === 'light')
+    const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
+    if (meta) meta.content = getComputedStyle(root).getPropertyValue('--surface').trim()
+  }
+
+  useEffect(() => {
+    applyTheme(document.documentElement.dataset.theme === 'light' ? 'light' : 'dark')
+  }, [])
+
+  function toggle() {
+    const theme = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light'
+    applyTheme(theme)
+    try {
+      localStorage.setItem(themeStorageKey, theme)
+    } catch {
+      // 浏览器禁止存储时，仍可在当前页面切换。
+    }
+  }
+
+  return (
+    <button type="button" className="theme-toggle" aria-label={label} title={label} onClick={toggle}>
+      <Sun className="to-light" size={19} />
+      <Moon className="to-dark" size={19} />
+    </button>
+  )
+}
 
 export default function AppHeader() {
   const [open, setOpen] = useState(false)
@@ -22,7 +55,13 @@ export default function AppHeader() {
           <ForgeMark />
           {siteConfig.name}
         </a>
-        <button aria-label="导航菜单" aria-controls="sections" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <button
+          className="menu-toggle"
+          aria-label="导航菜单"
+          aria-controls="sections"
+          aria-expanded={open}
+          onClick={() => setOpen(!open)}
+        >
           {open ? <X size={21} /> : <Menu size={21} />}
         </button>
         <nav id="sections" className={open ? 'open' : ''} aria-label="全局导航" onClick={() => setOpen(false)}>
@@ -31,6 +70,7 @@ export default function AppHeader() {
             关于作者
           </a>
         </nav>
+        <ThemeToggle />
         <a className="github" href={siteConfig.githubUrl} target="_blank" rel="noreferrer" aria-label="GitHub">
           <svg
             width="18"

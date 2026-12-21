@@ -1,5 +1,3 @@
-'use client'
-
 import { useState } from 'react'
 import { ArrowRight, Clipboard, Download } from 'lucide-react'
 import ToolShell from '../components/ToolShell'

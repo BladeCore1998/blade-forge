@@ -52,8 +52,9 @@ describe('HomeView', () => {
       '极光织机',
       '万花光绘',
     ])
-    expect(container.querySelector('#experiments small')!.textContent).toBe('[ 05 ]')
-    expect(Array.from(container.querySelectorAll('.unit-grid .unit-mark'))).toHaveLength(2)
+    expect(container.querySelector('#experiments small')!.textContent).toBe('[ 06 ]')
+    expect(Array.from(container.querySelectorAll('.unit-grid .unit-mark'))).toHaveLength(3)
+    expect(container.querySelector('a[href="/tools/brief"] h3')?.textContent).toBe('通用简报')
     expect(container.querySelector('[data-unit="codec"] path')!.getAttribute('d')).not.toBe(
       container.querySelector('[data-unit="json-diff"] path')!.getAttribute('d'),
     )

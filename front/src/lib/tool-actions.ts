@@ -30,12 +30,12 @@ export function useToolActions() {
     }
   }
 
-  function download(text: string, filename: string, type = 'text/plain;charset=utf-8') {
+  function download(text: string | Blob, filename: string, type = 'text/plain;charset=utf-8') {
     reset()
     let url: string | undefined
     const anchor = document.createElement('a')
     try {
-      url = URL.createObjectURL(new Blob([text], { type }))
+      url = URL.createObjectURL(typeof text === 'string' ? new Blob([text], { type }) : text)
       anchor.href = url
       anchor.download = filename
       document.body.append(anchor)

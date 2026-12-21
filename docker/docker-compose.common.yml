@@ -14,7 +14,7 @@ services:
       timeout: 3s
       retries: 5
 
-  # 可选公共设施。当前五个实验只在浏览器内处理内容。
+  # 以下服务按需启用，主站和实验单元均不依赖它们。
   mysql:
     profiles: [mysql]
     image: mysql:8.4

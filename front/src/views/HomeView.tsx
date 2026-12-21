@@ -3,10 +3,8 @@ import AppHeader from '../components/AppHeader'
 import BladeForgeScene from '../components/BladeForgeScene'
 import ExperimentCard from '../components/ExperimentCard'
 import SiteComplianceFooter from '../components/SiteComplianceFooter'
-import { siteConfig, studios } from '../config/site'
+import { siteConfig, studios, utilities } from '../config/site'
 import type { Site } from '../lib/site'
-
-const utilities = siteConfig.units.filter((unit) => 'description' in unit)
 
 export default function HomeView({ site }: { site: Site }) {
   const contact = `mailto:${site.email}?subject=${encodeURIComponent(siteConfig.collaborationSubject)}`

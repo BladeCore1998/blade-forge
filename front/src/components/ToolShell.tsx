@@ -1,14 +1,15 @@
 import type { ReactNode } from 'react'
 import { ArrowLeft, ArrowUpRight, ShieldCheck } from 'lucide-react'
-import { siteConfig, studios, type Experiment } from '../config/site'
+import { siteConfig, studios, utilities, type Experiment } from '../config/site'
 import AppHeader from './AppHeader'
 import UnitMark from './UnitMark'
 import SiteComplianceFooter from './SiteComplianceFooter'
 
 export default function ToolShell({ unit, children }: { unit: Experiment['id']; children: ReactNode }) {
   const current = siteConfig.units.find((item) => item.id === unit)!
-  const index = studios.findIndex((item) => item.id === unit)
-  const other = index >= 0 ? studios[(index + 1) % studios.length]! : siteConfig.units[unit === 'codec' ? 1 : 0]
+  const group = 'description' in current ? utilities : studios
+  const index = group.findIndex((item) => item.id === unit)
+  const other = group[(index + 1) % group.length]
 
   return (
     <div className="tool-page">
@@ -32,7 +33,7 @@ export default function ToolShell({ unit, children }: { unit: Experiment['id']; 
           </div>
           <span className="local">
             <ShieldCheck size={16} />
-            仅在浏览器本地处理
+            {unit === 'brief' ? '个人数据仅在浏览器处理' : '仅在浏览器本地处理'}
           </span>
         </div>
         <div className="tool-workspace">{children}</div>

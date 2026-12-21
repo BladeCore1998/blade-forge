@@ -35,9 +35,10 @@ button {
 .frame { width: min(86%, 1300px); margin-inline: auto; }
 .unit[data-unit="codec"] { --accent: var(--acid); }
 .unit[data-unit="json-diff"] { --accent: var(--electric); }
-.unit[data-unit="galaxy"] { --accent: #ffb86e; }
-.unit[data-unit="aurora"] { --accent: #55f1c8; }
-.unit[data-unit="kaleidoscope"] { --accent: #ffa2cc; }
+.unit[data-unit="brief"] { --accent: var(--violet); }
+.unit[data-unit="galaxy"] { --accent: var(--amber); }
+.unit[data-unit="aurora"] { --accent: var(--mint); }
+.unit[data-unit="kaleidoscope"] { --accent: var(--pink); }
 .unit-label { color: var(--accent); font: 11px/1.5 var(--font-mono); }
 :is(a, button, [tabindex]):focus-visible { outline: 2px solid var(--acid); outline-offset: 3px; }
 @media (max-width: 1140px) { .frame { width: 90%; } }

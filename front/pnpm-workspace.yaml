@@ -4,7 +4,6 @@ packages:
 allowBuilds:
   esbuild: true
 
-# 避免 Windows 上 standalone 产物将依赖目录链接复制成文件链接。
 nodeLinker: hoisted
 
 # 依赖由 pnpm install --frozen-lockfile 显式安装，运行脚本不修改依赖树。

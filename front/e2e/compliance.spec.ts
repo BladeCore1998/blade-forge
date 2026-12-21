@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-for (const path of ['/', '/tools/codec', '/tools/json-diff']) {
+for (const path of ['/', '/tools/codec', '/tools/json-diff', '/tools/brief']) {
   test(`shows the shared compliance footer on ${path}`, async ({ page }) => {
     await page.goto(path)
 

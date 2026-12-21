@@ -33,8 +33,16 @@ export const siteConfig = {
       description: '按路径查看 JSON 的增删与修改。',
       to: '/tools/json-diff',
     },
+    {
+      id: 'brief',
+      label: '06 / BRIEF DESIGNER',
+      title: '通用简报',
+      description: '用本地数据编排图文简报，生成并导出独立稿件。',
+      to: '/tools/brief',
+    },
     ...studios,
   ],
 } as const
 
 export type Experiment = typeof siteConfig.units[number]
+export const utilities = siteConfig.units.filter((unit) => 'description' in unit)

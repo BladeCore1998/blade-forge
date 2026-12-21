@@ -18,6 +18,9 @@ export default function UnitMark({ unit }: { unit: Experiment['id'] }) {
         {unit === 'json-diff' && (
           <path d="M14 6h-3c-3 0-3 3-3 5v8l-5 5 5 5v8c0 3 1 5 4 5h2M34 6h3c3 0 3 3 3 5v8l5 5-5 5v8c0 3-1 5-4 5h-2M19 16h10m-10 16h10m-5-5v10" />
         )}
+        {unit === 'brief' && (
+          <path d="M9 4h21l9 9v31H9ZM29 4v11h10M16 16h6m-6 6h16M17 36v-5m7 5v-9m7 9v-7" />
+        )}
         {unit === 'galaxy' && (
           <g>
             <ellipse cx="24" cy="24" rx="23" ry="9" transform="rotate(-32 24 24)" />

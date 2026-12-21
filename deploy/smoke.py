@@ -1,7 +1,9 @@
-"""从统一入口验证前后端版本、页面路由及站点配置。"""
+"""从统一入口检查 API、静态页面与脚本。浏览器渲染由 Playwright 验证。"""
 
 import json
+import re
 import sys
+from urllib.error import HTTPError
 from urllib.request import urlopen
 
 
@@ -13,14 +15,26 @@ def check(origin: str) -> None:
     assert json.loads(read("/api/v1/health"))["status"] == "ok"
     assert json.loads(read("/api/v1/ready"))["status"] == "ready"
     profile = json.loads(read("/api/v1/site"))
+    assert all(profile[key].strip() for key in ("email", "biography", "tagline"))
     homepage = read("/")
-    assert "Blade Forge" in homepage
-    assert profile["email"] in homepage, "首页未使用 API 返回的邮箱"
-    for unit in ("galaxy", "aurora", "kaleidoscope", "codec", "json-diff"):
+    assert "Blade Forge" in homepage and '<div id="root">' in homepage
+    script = re.search(r'<script type="module"[^>]* src="(/[^"]+)"', homepage)
+    assert script, "未找到前端入口脚本"
+    with urlopen(origin + script[1], timeout=10) as response:
+        assert "javascript" in response.headers.get_content_type() and response.read(1)
+    for unit in ("galaxy", "aurora", "kaleidoscope", "codec", "json-diff", "brief"):
         path = "/tools/" + unit
-        assert f'href="{path}"' in homepage, path
-        assert f'data-unit="{unit}"' in read(path), path
-    print("首页、五个实验及 API 联通检查通过")
+        assert script[1] in read(path), path
+    for path in ("/tools/missing", "/api/v1/missing"):
+        try:
+            read(path)
+        except HTTPError as error:
+            assert error.code == 404, path
+            if path.startswith("/api/"):
+                assert error.headers.get_content_type() == "application/json"
+        else:
+            raise AssertionError(f"{path} 应返回 404")
+    print("首页、六个实验及 API 联通检查通过")
 
 
 if __name__ == "__main__":

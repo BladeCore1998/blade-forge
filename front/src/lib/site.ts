@@ -8,11 +8,10 @@ export const fallbackSite = {
 }
 export type Site = typeof fallbackSite
 
-// 仅在首页服务端读取公开信息。API 离线时仍可进入所有本地工具。
+// 首页通过同源 API 读取公开信息。API 离线时仍可进入所有本地工具。
 export async function getSite(): Promise<Site> {
-  const origin = process.env.API_ORIGIN || 'http://127.0.0.1:8000'
   try {
-    const response = await fetch(origin + '/api/v1/site', { cache: 'no-store', signal: AbortSignal.timeout(2000) })
+    const response = await fetch('/api/v1/site', { cache: 'no-store', signal: AbortSignal.timeout(2000) })
     if (response.ok) {
       const { email, tagline, biography } = await response.json()
       if ([email, tagline, biography].every((value) => typeof value === 'string' && value.trim())) {

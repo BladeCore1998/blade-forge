@@ -1,6 +1,6 @@
 # Blade Forge 容器部署
 
-从仓库根目录执行以下命令。首次使用将 [.env.example](./.env.example) 复制为 `docker/.env`，已有配置时保留原文件。默认入口为 `http://127.0.0.1:8000`。旧版单容器或本地 API 仍占用该端口时，先切换 `GATEWAY_PORT` 并同步调整上游代理。
+从仓库根目录运行命令。首次部署时将 [.env.example](./.env.example) 复制为 `docker/.env`。三份 Compose 配置共用此文件，直接运行前后端时见[本地运行](../README.md#本地运行)。
 
 | 配置 | 职责 |
 | --- | --- |
@@ -8,45 +8,43 @@
 | [docker-compose.yml](./docker-compose.yml) | 运行项目的 `front` 和 `api`，复用公共网络，两个镜像使用相同版本 |
 | [docker-compose.build.yml](./docker-compose.build.yml) | 本地构建覆盖文件，构建上下文分别是 `front/` 和 `backend/` |
 
-## 启动公共服务
+## 启动网关
+
+默认入口为 `http://127.0.0.1:8000`。若端口已占用，修改 `GATEWAY_PORT` 并同步调整[宿主机代理](../deploy/nginx.conf.example)和联通检查地址。
 
 ```sh
 docker compose -f docker/docker-compose.common.yml up -d --wait
 ```
 
-[网关](./nginx.conf)将 `/api/` 请求转发给 FastAPI，其余请求交给 Next.js。只有网关发布宿主机端口。网关独立检查 `/gateway-health`，应用启动前业务路径暂时返回 502。宿主机已有 Nginx 时参考[代理示例](../deploy/nginx.conf.example)。若需要从其他机器直接访问，可按需修改 `GATEWAY_BIND_IP`，并配置防火墙。
+[网关](./nginx.conf)将 `/api/` 转发到 FastAPI，其余请求交给[前端 Nginx](../front/nginx.conf)提供静态文件。`/gateway-health` 仅检查网关，应用就绪前业务请求可能返回 502。
 
-MySQL、Redis、RustFS 为可选服务，独立使用 `mysql`、`redis`、`rustfs` 三个 profile 和持久卷。当前 API 不依赖这些服务。启用前在 `docker/.env` 设置对应的非空凭据，不要使用示例值或复用其他项目的数据卷。示例仅启动网关和 Redis。
+MySQL、Redis 和 RustFS 默认关闭。需要时按配置示例设置对应凭据，并在启动网关时指定相应的 profile，例如 `docker compose -f docker/docker-compose.common.yml --profile redis up -d --wait`。各服务使用独立持久卷。
 
-```sh
-docker compose -f docker/docker-compose.common.yml --profile redis up -d --wait
-```
+## 启动应用
 
-## 方式一，使用 GHCR 镜像
+### 使用 GHCR 镜像
 
-[发布工作流](../.github/workflows/docker-publish.yml)在 GitHub 仓库的 `main` 分支收到前后端、容器配置、联通检查或工作流变更时触发。推送 `v*` 标签和手动触发也可构建。默认平台为 `linux/amd64`，手动执行可同时选 `linux/arm64`。
+[发布工作流](../.github/workflows/docker-publish.yml)在相关变更推送到 `main`、推送 `v*` 标签或手动触发时运行。两端测试、网关联通检查和浏览器导航测试通过后，工作流向 GHCR 发布镜像。仓库需要允许 Actions 写入 Packages。
 
-工作流先构建测试镜像，在 runner 上通过两套 Compose 启动网关与应用，检查真实页面和接口。通过后使用内置 `GITHUB_TOKEN` 发布到 `ghcr.io/<小写仓库所有者>/<小写仓库名>/front` 和 `.../backend`。仓库需启用 Actions 并允许工作流写入 Packages。推送到普通 SSH Git 服务器不会触发该工作流。
-
-两端发布成功后，从运行摘要复制 `IMAGE_PREFIX` 和 `IMAGE_TAG` 到 `docker/.env`。版本使用上海时区的 14 位时间戳，同时提供 `sha-<短提交号>` 和适用的版本标签。私有镜像需要先用有包读取权限的账号执行 `docker login ghcr.io`。部署机只需保留 `docker/` 目录和可选的 `deploy/` 检查脚本。
+将成功运行摘要中的 `IMAGE_TAG` 填入 `docker/.env`，使用其他仓库时同步修改 `IMAGE_PREFIX`。私有镜像需先用有包读取权限的账号执行 `docker login ghcr.io`。
 
 ```sh
 docker compose -f docker/docker-compose.yml up -d --pull always --wait
-python deploy/smoke.py
 ```
 
-更换版本或回滚时，修改 `IMAGE_TAG` 后重复以上命令。应用更新不需要重启公共服务。工作流不会登录部署服务器。
+升级或回滚时修改 `IMAGE_TAG`，重复上述命令即可。无需重启网关。
 
-## 方式二，本地源码构建
+### 从本地源码构建
 
-保留 `IMAGE_TAG=local` 和示例镜像前缀。此方式不需要登录 GHCR，也不会推送镜像。需要自定义 npm 源时，在 `docker/.env` 配置 `NPM_REGISTRY`。
+保留 `IMAGE_TAG=local`，需要更换 npm 源时设置 `NPM_REGISTRY`。
 
 ```sh
 docker compose -f docker/docker-compose.yml -f docker/docker-compose.build.yml up -d --build --pull never --wait
-python deploy/smoke.py
 ```
 
-若入口端口有变，显式传入地址，例如 `python deploy/smoke.py http://127.0.0.1:8080`。该脚本验证存活、就绪、站点信息、首页邮箱和五个工具路由。
+## 联通检查
+
+两种启动方式均可运行 `python deploy/smoke.py`。[检查脚本](../deploy/smoke.py)验证存活、就绪、公开资料、首页、实验页、入口脚本和未知路径的 404 响应。自定义端口时传入完整地址，例如 `python deploy/smoke.py http://127.0.0.1:8080`。
 
 ## 停止
 

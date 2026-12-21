@@ -24,7 +24,7 @@ html.inspect {
   color: inherit;
 }
 .atelier .heat {
-  color: #ffb15e;
+  color: var(--amber);
 }
 .atelier .radiance {
   color: var(--acid);
@@ -49,7 +49,7 @@ html.inspect {
   position: fixed;
   inset: 0;
   z-index: 50;
-  background: #0b0d10;
+  background: var(--surface);
 }
 .atelier .ruler {
   right: 4.5%;
@@ -66,7 +66,7 @@ html.inspect {
   cursor: grabbing;
 }
 .atelier .turn:focus-visible {
-  outline: 1px dotted #86949c;
+  outline: 1px dotted var(--muted);
   outline-offset: -4px;
 }
 .atelier .turn img {
@@ -78,7 +78,7 @@ html.inspect {
 }
 .atelier .turn canvas {
   display: block;
-  filter: drop-shadow(0 12px 8px #0006);
+  filter: drop-shadow(0 12px 8px var(--model-shadow));
 }
 .atelier.expanded .turn {
   inset: 60px 0 85px;
@@ -106,7 +106,7 @@ html.inspect {
 .atelier .bar button {
   gap: 7px;
   flex: none;
-  color: #cdd2d7;
+  color: var(--label);
   height: 44px;
 }
 .atelier .bar button:hover {
@@ -119,7 +119,7 @@ html.inspect {
   transform: translateX(-50%);
   gap: 3px;
   white-space: nowrap;
-  color: #c5ccd3;
+  color: var(--control);
 }
 .atelier .orbit button {
   height: 36px;
@@ -129,12 +129,12 @@ html.inspect {
 }
 .atelier .orbit button:hover, .atelier .orbit button[aria-pressed='true'] {
   color: var(--acid);
-  background: #ffffff0d;
+  background: var(--surface-raised);
 }
 .atelier .orbit .expand {
-  border: 1px solid #3b4046;
+  border: 1px solid var(--control-border);
   margin-left: 6px;
-  color: #fff;
+  color: var(--ink);
 }
 .atelier .alert {
   position: absolute;
@@ -144,8 +144,8 @@ html.inspect {
   font-size: 13px;
   max-width: 96%;
   width: max-content;
-  color: #eee;
-  background: #12161b;
+  color: var(--ink);
+  background: var(--panel);
   padding: 8px 16px;
 }
 .atelier.expanded .orbit {

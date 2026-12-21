@@ -1,67 +1,49 @@
 # Blade Forge
 
-Blade Core 的开发者实验室。网站包含铸剑台、粒子星系、极光织机、万花光绘、编解码工作台和 JSON 对比检查器。实验内容只在浏览器本地处理，不上传用户输入、文件、模型或画布。
+Blade Core 的开发者实验室。首页提供交互式铸剑台和实验入口。视觉实验、编解码、JSON 对比和通用简报均在浏览器内处理用户内容。
 
-| 目录 | 用途 |
-| --- | --- |
-| [front](./front/) | Next.js App Router、React、TypeScript、Three.js，使用 pnpm 管理依赖 |
-| [backend](./backend/) | FastAPI 和 Uvicorn，使用 uv 管理依赖 |
-| [docker](./docker/README.md) | 公共网关、可选基础设施和项目应用分开部署 |
-| [deploy](./deploy/) | 宿主机代理示例与联通检查 |
-| [GitHub Actions](./.github/workflows/docker-publish.yml) | 构建、验证并发布前后端镜像到 GHCR |
+[产品说明](./CONTEXT.md) · [代码与测试地图](./CONTEXT-MAP.md) · [协作约定](./AGENTS.md) · [容器部署](./docker/README.md)
 
 ## 本地运行
 
-使用 Node.js 22.13+ 或 24、pnpm 11、Python 3.11 至 3.13 及 uv。两个终端分别从仓库根目录启动。
+[前端](./front/)使用 Vite、React、TypeScript 和 Three.js，需 Node.js 22.13+ 或 24、pnpm 11。[后端](./backend/)使用 FastAPI，需 Python 3.11 至 3.13 和 uv。默认配置无需创建 `.env`。
+
+在两个终端分别从仓库根目录启动。只体验实验单元时可以只启动前端。
 
 ```powershell
-cd backend
-uv sync --frozen
-uv run --frozen uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
-```
-
-```powershell
-cd front
+Set-Location front
 pnpm install --frozen-lockfile
-pnpm dev --hostname 127.0.0.1
+pnpm dev
 ```
 
-访问 [首页](http://127.0.0.1:3000/) 或 [API 文档](http://127.0.0.1:8000/docs)。本地由 Next.js 转发同源的 `/api/v1/*`。自定义 API 地址时，在启动前端前设置 `API_ORIGIN`，例如 `http://127.0.0.1:8100`。本地生产模式的转发地址随构建生成，需在构建和启动时保持一致。
+```powershell
+Set-Location backend
+uv sync --frozen
+uv run --frozen uvicorn app.main:app --reload
+```
 
-## 配置与边界
+访问[首页](http://127.0.0.1:3000/)或 [API 文档](http://127.0.0.1:8000/docs)。Vite 开发和预览服务器默认将 `/api/` 转发到 `http://127.0.0.1:8000`。
 
-- `GET /api/v1/site` 提供公开的定位文案、作者简介和协作邮箱。启动 API 前可通过 `SITE_TAGLINE`、`SITE_BIOGRAPHY`、`SITE_EMAIL` 覆盖。首页服务端读取这些信息，超时或服务不可用时采用[内置文案](./front/src/lib/site.ts)。
-- `GET /api/v1/health` 检查进程存活，`GET /api/v1/ready` 同时校验公开配置。服务不需要数据库。
-- [站点配置](./front/src/config/site.ts)维护品牌、GitHub、实验单元、默认邮箱和备案信息。`compliance.visible` 控制所有页面的备案显示。
+### 可选配置
+
+- 自定义端口或公开资料时，将 [backend/.env.example](./backend/.env.example) 复制为 `backend/.env`，在后端目录运行 `uv run --frozen --env-file .env uvicorn app.main:app --reload`。`SITE_TAGLINE`、`SITE_BIOGRAPHY`、`SITE_EMAIL` 会通过 `/api/v1/site` 公开。
+- 后端地址变化时，将 [front/.env.example](./front/.env.example) 复制为 `front/.env`，设置 `API_ORIGIN` 并重启 Vite。例如后端改用 8100 端口时填 `API_ORIGIN=http://127.0.0.1:8100`。
+- [站点配置](./front/src/config/site.ts)维护品牌、GitHub、实验入口和备案信息。`compliance.visible` 控制备案显示。
 
 ## 验证
 
-在 `backend` 运行 `uv run --frozen python -m pytest -q`。在 `front` 执行以下命令。
+| 执行目录 | 命令 | 用途 |
+| --- | --- | --- |
+| `front/` | `pnpm test` | Vitest 单元与组件测试 |
+| `front/` | `pnpm build` | 类型检查并构建到 `front/dist/`，只检查类型可用 `pnpm typecheck` |
+| `front/` | `pnpm exec playwright test --workers=1` | 桌面与移动端浏览器测试 |
+| `backend/` | `uv run --frozen python -m pytest -q` | API 测试 |
+| 仓库根目录 | `python deploy/smoke.py http://127.0.0.1:3000` | 前后端启动后检查页面、脚本和 API |
 
-```powershell
-pnpm test
-pnpm typecheck
-pnpm build
-pnpm exec playwright install chromium-headless-shell
-pnpm exec playwright test --workers=1
-```
-
-完整联调可在构建后使用以下 PowerShell 命令，测试会自行启动生产前端和带测试邮箱的 API。请先释放 4173 和 8000 端口。
+首次运行浏览器测试时，在 `front/` 执行 `pnpm exec playwright install chromium-headless-shell`。验证构建产物与真实 API 时，先运行 `pnpm build`，再在新的 PowerShell 终端中从 `front/` 执行以下命令。[Playwright](./front/playwright.config.ts) 会启动预览服务器和测试 API，需留出 4173 和 18001 端口。
 
 ```powershell
 $env:E2E_PRODUCTION = '1'
 $env:E2E_API = '1'
 pnpm exec playwright test --workers=1
 ```
-
-## Docker 与 GHCR
-
-首次部署复制 [docker/.env.example](./docker/.env.example) 为 `docker/.env`。使用 GHCR 时将工作流成功摘要中的 `IMAGE_PREFIX` 和 `IMAGE_TAG` 填入该文件。从根目录执行以下命令。
-
-```sh
-docker compose -f docker/docker-compose.common.yml up -d --wait
-docker compose -f docker/docker-compose.yml up -d --pull always --wait
-python deploy/smoke.py
-```
-
-默认入口为 [127.0.0.1:8000](http://127.0.0.1:8000/)。首次发布前可直接从源码构建，详见[部署说明](./docker/README.md)。产品行为见[主站上下文](./CONTEXT.md)，代码入口见[上下文地图](./CONTEXT-MAP.md)。
