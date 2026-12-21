@@ -1,0 +1,37 @@
+name: blade-forge-app
+
+services:
+  api:
+    image: ${IMAGE_PREFIX:-ghcr.io/bladecore1998/blade-forge}/backend:${IMAGE_TAG:?set IMAGE_TAG in docker/.env}
+    restart: unless-stopped
+    environment:
+      SITE_TAGLINE: ${SITE_TAGLINE:-}
+      SITE_BIOGRAPHY: ${SITE_BIOGRAPHY:-}
+      SITE_EMAIL: ${SITE_EMAIL:-}
+    networks:
+      common:
+        aliases: [blade-forge-api]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/ready', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  front:
+    image: ${IMAGE_PREFIX:-ghcr.io/bladecore1998/blade-forge}/front:${IMAGE_TAG:?set IMAGE_TAG in docker/.env}
+    restart: unless-stopped
+    environment:
+      API_ORIGIN: http://blade-forge-api:8000
+    networks:
+      common:
+        aliases: [blade-forge-front]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r => process.exit(r.ok ? 0 : 1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+networks:
+  common:
+    external: true
+    name: blade-forge-common

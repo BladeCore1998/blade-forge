@@ -1,0 +1,8 @@
+services:
+  api:
+    build: ../backend
+  front:
+    build:
+      context: ../front
+      args:
+        - NPM_REGISTRY

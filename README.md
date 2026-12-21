@@ -1,53 +1,67 @@
 # Blade Forge
 
-Blade Forge 是 Blade Core 的开发者实验室主站。首发版本提供两个完全在浏览器本地处理输入的实验单元：编解码工作台与 JSON 对比检查器。
+Blade Core 的开发者实验室。网站包含铸剑台、粒子星系、极光织机、万花光绘、编解码工作台和 JSON 对比检查器。实验内容只在浏览器本地处理，不上传用户输入、文件、模型或画布。
 
-## 技术栈
-
-- Vue 3 + TypeScript + Vite
-- pnpm
-- Vue Router history 路由
-- Nginx 静态部署
+| 目录 | 用途 |
+| --- | --- |
+| [front](./front/) | Next.js App Router、React、TypeScript、Three.js，使用 pnpm 管理依赖 |
+| [backend](./backend/) | FastAPI 和 Uvicorn，使用 uv 管理依赖 |
+| [docker](./docker/README.md) | 公共网关、可选基础设施和项目应用分开部署 |
+| [deploy](./deploy/) | 宿主机代理示例与联通检查 |
+| [GitHub Actions](./.github/workflows/docker-publish.yml) | 构建、验证并发布前后端镜像到 GHCR |
 
 ## 本地运行
 
-环境要求：Node.js 22+、pnpm 11+。
+使用 Node.js 22.13+ 或 24、pnpm 11、Python 3.11 至 3.13 及 uv。两个终端分别从仓库根目录启动。
 
-```bash
-pnpm install
-pnpm dev
+```powershell
+cd backend
+uv sync --frozen
+uv run --frozen uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
 ```
 
-默认访问地址为 `http://localhost:5173`。
+```powershell
+cd front
+pnpm install --frozen-lockfile
+pnpm dev --hostname 127.0.0.1
+```
 
-## 验证与构建
+访问 [首页](http://127.0.0.1:3000/) 或 [API 文档](http://127.0.0.1:8000/docs)。本地由 Next.js 转发同源的 `/api/v1/*`。自定义 API 地址时，在启动前端前设置 `API_ORIGIN`，例如 `http://127.0.0.1:8100`。本地生产模式的转发地址随构建生成，需在构建和启动时保持一致。
 
-```bash
+## 配置与边界
+
+- `GET /api/v1/site` 提供公开的定位文案、作者简介和协作邮箱。启动 API 前可通过 `SITE_TAGLINE`、`SITE_BIOGRAPHY`、`SITE_EMAIL` 覆盖。首页服务端读取这些信息，超时或服务不可用时采用[内置文案](./front/src/lib/site.ts)。
+- `GET /api/v1/health` 检查进程存活，`GET /api/v1/ready` 同时校验公开配置。服务不需要数据库。
+- [站点配置](./front/src/config/site.ts)维护品牌、GitHub、实验单元、默认邮箱和备案信息。`compliance.visible` 控制所有页面的备案显示。
+
+## 验证
+
+在 `backend` 运行 `uv run --frozen python -m pytest -q`。在 `front` 执行以下命令。
+
+```powershell
 pnpm test
-pnpm test:e2e
+pnpm typecheck
 pnpm build
-```
-
-首次运行端到端测试时，需要安装 Playwright Chromium：
-
-```bash
 pnpm exec playwright install chromium-headless-shell
+pnpm exec playwright test --workers=1
 ```
 
-## 部署
+完整联调可在构建后使用以下 PowerShell 命令，测试会自行启动生产前端和带测试邮箱的 API。请先释放 4173 和 8000 端口。
 
-构建静态文件：
-
-```bash
-pnpm build
+```powershell
+$env:E2E_PRODUCTION = '1'
+$env:E2E_API = '1'
+pnpm exec playwright test --workers=1
 ```
 
-将 `dist/` 部署至 Nginx 静态目录。示例配置见 [nginx/blade-forge.conf](./nginx/blade-forge.conf)。
+## Docker 与 GHCR
 
-`/` 与 `/tools/*` 由 Blade Forge SPA 的 `index.html` 回退处理。未来独立上下文，例如 `/agent/` 与 `/knowledge/`，必须在主站的 SPA 回退规则之前匹配，并交给独立静态应用或反向代理上游。
+首次部署复制 [docker/.env.example](./docker/.env.example) 为 `docker/.env`。使用 GHCR 时将工作流成功摘要中的 `IMAGE_PREFIX` 和 `IMAGE_TAG` 填入该文件。从根目录执行以下命令。
 
-## 主站配置
+```sh
+docker compose -f docker/docker-compose.common.yml up -d --wait
+docker compose -f docker/docker-compose.yml up -d --pull always --wait
+python deploy/smoke.py
+```
 
-主站身份、实验单元、GitHub、邮箱和合规信息都集中在 `src/config/site.ts`。
-
-备案信息由 `compliance` 配置控制：设置 `visible: true` 并提供备案文本与官方链接后，主页页尾会显示合规信息区；未配置时不会显示任何占位内容。
+默认入口为 [127.0.0.1:8000](http://127.0.0.1:8000/)。首次发布前可直接从源码构建，详见[部署说明](./docker/README.md)。产品行为见[主站上下文](./CONTEXT.md)，代码入口见[上下文地图](./CONTEXT-MAP.md)。

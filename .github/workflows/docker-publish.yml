@@ -1,0 +1,131 @@
+name: Build and Publish Images
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+    paths:
+      - "front/**"
+      - "backend/**"
+      - "docker/**"
+      - "deploy/smoke.py"
+      - ".github/workflows/docker-publish.yml"
+  workflow_dispatch:
+    inputs:
+      platforms:
+        description: 构建目标平台
+        type: choice
+        default: linux/amd64
+        options:
+          - linux/amd64
+          - linux/amd64,linux/arm64
+
+concurrency:
+  group: docker-publish-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+    env:
+      IMAGE_PREFIX: blade-forge
+      IMAGE_TAG: check
+      SITE_EMAIL: smoke@example.org
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@v4
+      - name: 构建 API 并运行后端测试
+        uses: docker/build-push-action@v7
+        with:
+          context: ./backend
+          load: true
+          tags: blade-forge/backend:check
+          cache-from: type=gha,scope=verify-backend
+          cache-to: type=gha,mode=max,scope=verify-backend
+      - name: 构建网站并运行前端测试
+        uses: docker/build-push-action@v7
+        with:
+          context: ./front
+          load: true
+          tags: blade-forge/front:check
+          cache-from: type=gha,scope=verify-front
+          cache-to: type=gha,mode=max,scope=verify-front
+      - name: 验证网关、页面和 API
+        run: |
+          docker compose -f docker/docker-compose.common.yml up -d --wait
+          docker compose -f docker/docker-compose.yml up -d --pull never --wait
+          python3 deploy/smoke.py
+      - name: 记录容器日志
+        if: failure()
+        run: |
+          docker compose -f docker/docker-compose.common.yml logs
+          docker compose -f docker/docker-compose.yml logs
+      - name: 生成统一版本
+        id: version
+        run: echo "tag=$(TZ=Asia/Shanghai date '+%Y%m%d%H%M%S')" >> "$GITHUB_OUTPUT"
+
+  publish:
+    name: ${{ matrix.image }}
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [front, backend]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: docker/setup-qemu-action@v4
+        if: contains(inputs.platforms, 'linux/arm64')
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/metadata-action@v6
+        id: meta
+        with:
+          images: ghcr.io/${{ github.repository }}/${{ matrix.image }}
+          flavor: latest=false
+          tags: |
+            type=raw,value=${{ needs.verify.outputs.tag }}
+            type=sha,format=short,prefix=sha-
+            type=ref,event=tag
+            type=semver,pattern={{version}}
+      - uses: docker/build-push-action@v7
+        with:
+          context: ./${{ matrix.image }}
+          platforms: ${{ inputs.platforms || 'linux/amd64' }}
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: |
+            type=gha,scope=verify-${{ matrix.image }}
+            type=gha,scope=${{ matrix.image }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.image }}
+
+  result:
+    needs: [verify, publish]
+    runs-on: ubuntu-latest
+    steps:
+      - name: 输出部署配置
+        env:
+          IMAGE_TAG: ${{ needs.verify.outputs.tag }}
+        run: |
+          echo "更新 docker/.env" >> "$GITHUB_STEP_SUMMARY"
+          echo '~~~dotenv' >> "$GITHUB_STEP_SUMMARY"
+          echo "IMAGE_TAG=$IMAGE_TAG" >> "$GITHUB_STEP_SUMMARY"
+          echo "IMAGE_PREFIX=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_STEP_SUMMARY"
+          echo '~~~' >> "$GITHUB_STEP_SUMMARY"

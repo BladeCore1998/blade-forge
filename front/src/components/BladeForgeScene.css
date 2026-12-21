@@ -1,0 +1,246 @@
+/* BladeForgeScene */
+html.inspect {
+  overflow: hidden;
+}
+.inspect .home .hero {
+  isolation: auto;
+}
+.inspect .app-header,
+.inspect .intro,
+.inspect .experiments,
+.inspect .about,
+.inspect .footer-tail {
+  visibility: hidden;
+}
+.atelier {
+  position: absolute;
+  inset: 0 -3% 0 47%;
+  isolation: isolate;
+}
+.atelier button {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: inherit;
+}
+.atelier .heat {
+  color: #ffb15e;
+}
+.atelier .radiance {
+  color: var(--acid);
+}
+.atelier .lit {
+  background: var(--surface-raised);
+  box-shadow: inset 0 -2px currentColor;
+}
+.atelier .divider {
+  width: 1px;
+  height: 16px;
+  background: var(--line);
+  margin: 0 8px;
+}
+.atelier .ruler {
+  position: absolute;
+  width: 15px;
+  height: 62%;
+  background: repeating-linear-gradient(transparent 0 11px, #99aabb55 11px 12px) right/6px 100% no-repeat;
+}
+.atelier.expanded {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: #0b0d10;
+}
+.atelier .ruler {
+  right: 4.5%;
+  top: 16%;
+  opacity: 0.75;
+}
+.atelier .turn {
+  position: absolute;
+  inset: 0 0 55px;
+  cursor: grab;
+  touch-action: none;
+}
+.atelier .turn:active {
+  cursor: grabbing;
+}
+.atelier .turn:focus-visible {
+  outline: 1px dotted #86949c;
+  outline-offset: -4px;
+}
+.atelier .turn img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.atelier .turn canvas {
+  display: block;
+  filter: drop-shadow(0 12px 8px #0006);
+}
+.atelier.expanded .turn {
+  inset: 60px 0 85px;
+}
+.atelier .orbit, .atelier .bar, .atelier .bar span, .atelier .bar button, .atelier .orbit button {
+  display: flex;
+  align-items: center;
+}
+.atelier .bar {
+  height: 60px;
+  padding: 0 max(18px, 5%);
+  gap: 22px;
+  font-size: 14px;
+}
+.atelier .bar span {
+  gap: 10px;
+  margin-right: auto;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.atelier .bar span svg {
+  color: var(--acid);
+  flex: none;
+}
+.atelier .bar button {
+  gap: 7px;
+  flex: none;
+  color: #cdd2d7;
+  height: 44px;
+}
+.atelier .bar button:hover {
+  color: var(--acid);
+}
+.atelier .orbit {
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  gap: 3px;
+  white-space: nowrap;
+  color: #c5ccd3;
+}
+.atelier .orbit button {
+  height: 36px;
+  width: 36px;
+  justify-content: center;
+  border-radius: 5px;
+}
+.atelier .orbit button:hover, .atelier .orbit button[aria-pressed='true'] {
+  color: var(--acid);
+  background: #ffffff0d;
+}
+.atelier .orbit .expand {
+  border: 1px solid #3b4046;
+  margin-left: 6px;
+  color: #fff;
+}
+.atelier .alert {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 13px;
+  max-width: 96%;
+  width: max-content;
+  color: #eee;
+  background: #12161b;
+  padding: 8px 16px;
+}
+.atelier.expanded .orbit {
+  bottom: 34px;
+}
+.atelier.expanded .orbit button {
+  width: 44px;
+  height: 44px;
+}
+.atelier.expanded .alert {
+  bottom: 86px;
+}
+@media (max-width: 980px) {
+  .atelier:not(.expanded) {
+    left: 47%;
+  }
+  .atelier .ruler {
+    display: none;
+  }
+}
+@media (max-width: 720px) {
+  .atelier:not(.expanded) {
+    position: relative;
+    inset: auto;
+    height: clamp(255px, 37svh, 362px);
+    margin-top: 4px;
+  }
+  .atelier .orbit {
+    bottom: 8px;
+    gap: 7px;
+  }
+  .atelier .orbit button {
+    width: 39px;
+    height: 39px;
+  }
+  .atelier.expanded .orbit {
+    gap: 3px;
+  }
+  .atelier .bar {
+    gap: 14px;
+    font-size: 13px;
+  }
+  .atelier .bar span {
+    gap: 6px;
+  }
+  .atelier .turn {
+    bottom: 47px;
+  }
+}
+@media (max-width: 365px) {
+  .atelier .bar {
+    padding: 0 10px;
+    gap: 9px;
+    font-size: 12px;
+  }
+  .atelier .orbit {
+    gap: 4px;
+  }
+  .atelier .orbit button {
+    width: 37px;
+  }
+}
+@media (max-height: 680px) and (max-width: 720px) {
+  .atelier:not(.expanded) {
+    height: 224px;
+  }
+}
+@media (max-height: 540px) and (min-width: 721px) {
+  .atelier:not(.expanded) {
+    position: absolute;
+    inset: 0 0 0 49%;
+    height: auto;
+  }
+  .atelier .orbit {
+    gap: 1px;
+    bottom: 6px;
+  }
+  .atelier .orbit button {
+    width: 33px;
+    height: 33px;
+  }
+}
+@media (max-width: 980px) {
+  .atelier .orbit, .atelier.expanded .orbit {
+    gap: 0;
+  }
+  .atelier .orbit button, .atelier.expanded .orbit button {
+    width: 35px;
+  }
+  .atelier .divider {
+    margin: 0 3px;
+  }
+}
+@media (max-width: 365px) {
+  .atelier .orbit button, .atelier.expanded .orbit button {
+    width: 32px;
+  }
+}

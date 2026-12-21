@@ -1,5 +1,8 @@
 node_modules/
 dist/
+.next/
+*.tsbuildinfo
+next-env.d.ts
 playwright-report/
 test-results/
 output/
@@ -7,4 +10,10 @@ output/
 .idea
 .vscode
 .playwright-mcp
-
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.env
+.env.*
+!.env.example
