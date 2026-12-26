@@ -20,8 +20,8 @@ services:
     image: mysql:8.4
     restart: unless-stopped
     environment:
-      MYSQL_DATABASE: blade_forge
-      MYSQL_USER: forge
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-blade_forge}
+      MYSQL_USER: ${MYSQL_USER:-forge}
       MYSQL_PASSWORD: ${MYSQL_PASSWORD:-}
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-}
     volumes:
