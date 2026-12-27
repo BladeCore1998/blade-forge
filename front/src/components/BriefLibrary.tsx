@@ -1,7 +1,9 @@
-import { useState } from 'react'
-import { Check, Database, Filter, Hash, Layers3, Pencil, Plus, Sigma, Trash2, X } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { ArrowDownWideNarrow, Check, Database, Filter, Hash, Layers3, Pencil, Plus, Sigma, Trash2, X } from 'lucide-react'
 import { dimensions, distinct, measures, operations, sourceLabel, type Binding, type Source } from '../lib/brief-data'
 import ToolIconButton from './ToolIconButton'
+import { changeDimension, changeMeasure } from '../lib/brief-metrics'
+import { BreakdownSelect, MetricPlanSelect } from './BriefMetrics'
 import { DataGrid } from './BriefDataset'
 
 type Props = {
@@ -12,9 +14,9 @@ type Props = {
   edit: (source?: Source, configure?: boolean) => void
 }
 
-export function BriefFields({ source, sources, choose, edit, update }: Props) {
+export function BriefFields({ source, sources, choose, edit, update, linked }: Props & { linked: () => void }) {
   const { data, binding } = source
-  const groups = dimensions(data)
+  const groups = useMemo(() => dimensions(data).map(f => ({ ...f, count: distinct(data, f.key).length })), [data])
   const metrics = measures(data)
   function bind(change: Partial<Binding>) {
     update({ ...source, binding: { ...binding, ...change } })
@@ -27,31 +29,66 @@ export function BriefFields({ source, sources, choose, edit, update }: Props) {
       {sources.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
     </select>
     <div className="bf-origin">{sourceLabel(source)}数据集 · {data.rows.length} 条</div>
-    <button className="bf-create" onClick={() => edit()}><Plus size={16}/>自定义数据集</button>
+    <div className="bf-connect">
+      <button className="bf-create" onClick={() => edit()}><Plus size={15}/>自定义数据集</button>
+      <button className="bf-linked" onClick={linked} title="从后端联动订单与品类销售">SQL 联报</button>
+    </div>
+    <MetricPlanSelect source={source} binding={binding} change={next => update({ ...source, binding: next })}/>
     <div className="bf-group">
-      <h3>可选维度 <small>{groups.length}</small></h3>
-      {groups.map(f => <button key={f.key} aria-pressed={binding.dimension === f.key} onClick={() => bind({ dimension: f.key })}>
+      <h3>分组维度 <small>{groups.length}</small>
+        {!!groups.length && <button className="bf-ungroup" aria-pressed={!binding.dimension} onClick={() => bind(changeDimension(binding, ''))}>不分组</button>}
+      </h3>
+      {groups.map(f => <button key={f.key} aria-pressed={binding.dimension === f.key} onClick={() => bind(changeDimension(binding, f.key))}>
         <Layers3 size={15}/><span>{f.label}</span>
-        {binding.dimension === f.key ? <Check size={15}/> : <small>{distinct(data, f.key).length} 项</small>}
+        {binding.dimension === f.key ? <Check size={15}/> : <small>{binding.breakdown === f.key ? '细分' : f.count + ' 项'}</small>}
       </button>)}
       {!groups.length && <button onClick={() => edit(source, true)}>配置维度字段</button>}
+      {groups.length > 1 && binding.dimension &&
+        <BreakdownSelect source={source} binding={binding} change={bind} label="模板细分维度"/>}
     </div>
     <div className="bf-group metric">
       <h3>统计指标 <small>{metrics.length}</small></h3>
       {metrics.map(f => <button key={f.key} aria-pressed={binding.operation !== '计数' && binding.measure === f.key}
-        onClick={() => bind({ measure: f.key, operation: binding.operation === '计数' ? '合计' : binding.operation })}>
+        onClick={() => bind(changeMeasure(binding, f.key))}>
         <Hash size={15}/><span>{f.label}</span>{binding.operation !== '计数' && binding.measure === f.key && <Check size={15}/>}
+        {binding.comparisons?.some(m => m.measure === f.key) && <small>对比</small>}
       </button>)}
       <label className="field"><span><Sigma size={14}/>统计方式</span>
-        <select value={binding.operation} onChange={e => bind({ operation: e.target.value as Binding['operation'] })}>
+        <select value={binding.operation} onChange={e => bind(e.target.value === '计数' ? changeMeasure(binding, '') : { operation: e.target.value as Binding['operation'] })}>
           {operations.map(op => <option key={op} disabled={!metrics.length && op !== '计数'}>{op}</option>)}
+        </select>
+      </label>
+      <label className="field"><span><ArrowDownWideNarrow size={14}/>分组顺序</span>
+        <select value={binding.order} onChange={e => bind({ order: e.target.value as Binding['order'] })}>
+          <option>原始顺序</option><option>从高到低</option><option>从低到高</option>
         </select>
       </label>
     </div>
   </aside>
 }
 
-export function BriefFilters({ source, update }: Pick<Props, 'source' | 'update'>) {
+const selectLimit = 200
+
+function MultiValues({ values, selected, change }: { values: string[]; selected: string[]; change: (values: string[]) => void }) {
+  const [search, setSearch] = useState('')
+  const [limit, setLimit] = useState(50)
+  const term = search.trim().toLowerCase()
+  const matching = term ? values.filter(v => v.toLowerCase().includes(term)) : values
+  const large = values.length > selectLimit
+  return <details className="bf-multi" open={large}>
+    <summary>{large ? '搜索与多选' : '多选'}{selected.length ? ' · ' + (selected.length > 3 ? '已选 ' + selected.length + ' 项' : selected.join('、')) : ''}</summary>
+    {values.length > 12 && <input type="search" placeholder="搜索筛选值" aria-label="搜索筛选值" value={search}
+      onChange={e => { setSearch(e.target.value); setLimit(50) }}/>}
+    <div>
+      {matching.slice(0, limit).map(v => <label key={v}><input type="checkbox" checked={selected.includes(v)}
+        onChange={e => change(e.target.checked ? [...selected, v] : selected.filter(item => item !== v))} />{v}</label>)}
+      {!matching.length && <small>没有匹配项</small>}
+      {matching.length > limit && <button onClick={() => setLimit(limit + 50)}>显示更多</button>}
+    </div>
+  </details>
+}
+
+export function BriefFilters({ source, update, count }: Pick<Props, 'source' | 'update'> & { count?: string }) {
   const { data, filters, schemes } = source
   const groups = dimensions(data)
   const available = groups.filter(f => !filters.some(r => r.field === f.key))
@@ -60,6 +97,7 @@ export function BriefFilters({ source, update }: Pick<Props, 'source' | 'update'
   const active = filters.some(r => r.values.length)
   return <div className="bf-filters">
     <div className="bf-head"><Filter size={16}/>数据筛选
+      {count && <small>{count} / {data.rows.length} 条</small>}
       <button disabled={!active} onClick={() => update({ ...source, filters: filters.map(r => ({ ...r, values: [] })) })}>清空</button>
     </div>
     {!!schemes.length && <select value="" aria-label="应用筛选方案" onChange={e => {
@@ -77,20 +115,19 @@ export function BriefFilters({ source, update }: Pick<Props, 'source' | 'update'
           <select aria-label={index ? '筛选字段 ' + (index + 1) : '筛选字段'} value={r.field} onChange={e => set(e.target.value, [])}>
             {groups.filter(f => f.key === r.field || available.includes(f)).map(f => <option key={f.key} value={f.key}>{f.label}</option>)}
           </select>
-          <select aria-label={index ? '筛选值 ' + (index + 1) : '筛选值'} value={r.values.length === 1 ? r.values[0] : ''}
+          {values.length > selectLimit
+            ? <button disabled={!r.values.length} onClick={() => set(r.field, [])}>全部</button>
+            : <select aria-label={index ? '筛选值 ' + (index + 1) : '筛选值'} value={r.values.length === 1 ? r.values[0] : ''}
             onChange={e => set(r.field, e.target.value ? [e.target.value] : [])}>
             <option value="">{r.values.length > 1 ? '已选 ' + r.values.length + ' 项' : '全部'}</option>
             {values.map(v => <option key={v} value={v}>{v}</option>)}
-          </select>
+          </select>}
           <ToolIconButton label={'移除筛选 ' + (index + 1)} onClick={() => update({ ...source, filters: filters.filter(item => item !== r) })}><X size={15}/></ToolIconButton>
         </div>
-        <details className="bf-multi">
-          <summary>多选{r.values.length ? ' · ' + r.values.join('、') : ''}</summary>
-          <div>{values.map(v => <label key={v}><input type="checkbox" checked={r.values.includes(v)}
-            onChange={e => set(r.field, e.target.checked ? [...r.values, v] : r.values.filter(item => item !== v))} />{v}</label>)}</div>
-        </details>
+        <MultiValues values={values} selected={r.values} change={v => set(r.field, v)}/>
       </div>
     })}
+    {!groups.length && <small>配置维度字段后即可筛选。</small>}
     <div className="bf-links">
       {!!available.length && <button onClick={() => update({ ...source, filters: [...filters, { field: available[0].key, values: [] }] })}>
         <Plus size={14}/>添加条件</button>}
@@ -134,7 +171,7 @@ export function BriefLibrary({ source, sources, edit, choose, update, remove, di
             <button onClick={() => edit(source)}>编辑数据</button>
             <ToolIconButton label={used.includes(source.id) ? '组件已绑定，请先解除绑定' : '删除数据集'}
               disabled={sources.length === 1 || used.includes(source.id)}
-              onClick={() => { if (window.confirm('删除数据集「' + source.name + '」和关联筛选方案？')) remove(source) }}><Trash2 size={16}/></ToolIconButton>
+              onClick={() => { if (window.confirm('删除数据集「' + source.name + '」和关联的指标、筛选方案？')) remove(source) }}><Trash2 size={16}/></ToolIconButton>
           </>}
           <button className="solid" onClick={design}>用于模板</button>
         </div>
@@ -147,7 +184,7 @@ export function BriefLibrary({ source, sources, edit, choose, update, remove, di
             const values = distinct(data, f.key)
             return <tr key={f.key}><td>{f.label}</td><td>{f.code}</td><td data-label="来源字段">{f.key}</td>
               <td data-label="可选值">{values.slice(0, 6).join('、')}{values.length > 6 && '…'}（{values.length}）</td>
-              <td data-label="分组"><button aria-pressed={source.binding.dimension === f.key} onClick={() => update({ ...source, binding: { ...source.binding, dimension: f.key } })}>
+              <td data-label="分组"><button aria-pressed={source.binding.dimension === f.key} onClick={() => update({ ...source, binding: changeDimension(source.binding, f.key) })}>
                 {source.binding.dimension === f.key ? '使用中' : '设为分组'}</button></td>
             </tr>
           })}</tbody>

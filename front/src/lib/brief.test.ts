@@ -61,6 +61,25 @@ describe('通用简报', () => {
     const zeros = parseDataset('[{"值":0}]')
     expect(summarize(zeros, bindDataset(zeros)).result).toBe(0)
   })
+  it('多指标共用筛选、分组顺序及统计方式，均值依照原始记录计算', () => {
+    const sales = parseDataset('区域,渠道,金额,销量\n东,线上,5,1\n南,门店,60,20\n南,线上,40,3\n东,线上,15,2')
+    const stats = summarize(sales, { ...bindDataset(sales), order: '从高到低', operation: '平均值' },
+      [{ field: '渠道', values: ['线上'] }], true)
+    expect(stats.result).toBe(20)
+    expect(stats.related).toEqual([{ label: '销量平均值', result: 2, values: [3, 1.5] }])
+    expect(stats.variables.最低组).toBe('东')
+    expect(tableRows(stats, true)[0]).not.toContain('占比')
+  })
+  it('只为非负分组且总体大于零的合计、计数计算占比', () => {
+    const stats = summarize(data, { ...query, operation: '计数' })
+    expect(tableRows(stats, true)).toEqual([
+      ['区域', '记录数', '占比'], ['南', '2', '66.7%'], ['北', '1', '33.3%'], ['总体', '3', '100%'],
+    ])
+    expect(stats.variables.最高占比).toBe('66.7%')
+    expect(summarize(data, query).canShare).toBe(false)
+    const zero = parseDataset('组,值\na,0\nb,0')
+    expect(summarize(zero, bindDataset(zero)).canShare).toBe(false)
+  })
   it('全文本数据自动改用计数，数据中的占位符按原文保留', () => {
     const text = parseDataset('[{"__proto__":"{{结果}}"},{"__proto__":"{{结果}}"}]')
     const stats = summarize(text, bindDataset(text, query))

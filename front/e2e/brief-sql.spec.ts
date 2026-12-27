@@ -16,6 +16,49 @@ test('SQL 服务不可用时可改用本地数据，不会应用旧结果', asyn
 })
 
 if (process.env.E2E_API === '1') {
+  test('联报合并两条只读查询，按渠道拆分时品类图和跨指标摘要一起更新', async ({ page }) => {
+    const requests: string[] = []
+    page.on('request', req => {
+      const url = new URL(req.url())
+      if (url.pathname.startsWith('/api/')) requests.push(req.method() + ' ' + url.pathname + url.search)
+    })
+    await page.goto('/tools/brief')
+    await page.getByRole('button', { name: '模板库' }).press('Enter')
+    const dialog = page.getByRole('dialog')
+    await dialog.getByRole('button', { name: /书店经营联报/ }).press('Space')
+    await dialog.getByRole('button', { name: '查询并应用' }).press('Enter')
+    const paper = page.getByRole('article')
+    await expect(paper.locator('dd')).toHaveText(['5,038.5', '9', '101'])
+    await expect(paper.locator('.brief-chart').last().locator('title')).toHaveText(['科技 · 2,210', '文学 · 1,528.5', '少儿 · 1,300'])
+    await expect(paper.locator('tbody td:last-child')).toHaveText(['28.2%', '38.7%', '33.1%', '100%'])
+    await page.getByRole('button', { name: '批量生成' }).click()
+    await expect(dialog.getByLabel('拆分维度')).toHaveValue('渠道')
+    await dialog.getByRole('button', { name: '生成 2 份稿件' }).click()
+    await expect(paper.locator('h2')).toContainText('线上')
+    await expect(paper.locator('dd').first()).toHaveText('3,718.5')
+    await expect(paper.locator('.brief-chart').last().locator('title').first()).toHaveText('科技 · 1,760')
+    await page.getByLabel('选择稿件').selectOption('1')
+    await expect(paper.locator('h2')).toContainText('门店')
+    await expect(paper.locator('dd').first()).toHaveText('1,320')
+    await page.getByRole('button', { name: '模板设计' }).click()
+    await expect(paper.locator('dd').first()).toHaveText('5,038.5')
+    expect(requests.sort()).toEqual(['GET /api/v1/brief/sql/categories', 'GET /api/v1/brief/sql/orders'])
+  })
+
+  test('联报缺少一份查询结果时不替换原模板或写入部分数据集', async ({ page }) => {
+    await page.goto('/tools/brief')
+    await page.route('**/api/v1/brief/sql/categories', route => route.fulfill({ status: 503 }))
+    await page.getByRole('button', { name: '模板库' }).click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByRole('button', { name: /书店经营联报/ }).click()
+    await dialog.getByRole('button', { name: '查询并应用' }).click()
+    await expect(dialog.getByRole('alert')).toContainText('当前内容已保留')
+    await page.keyboard.press('Escape')
+    await expect(page.locator('article h2')).toHaveText('城市书店经营简报')
+    await page.getByRole('button', { name: '数据集管理' }).click()
+    await expect(page.locator('.bf-item')).toHaveCount(2)
+  })
+
   test('真实 SQLite 查询经同源 API 完成筛选、生成、改稿和导出', async ({ page, isMobile }, testInfo) => {
     const requests: string[] = []
     page.on('request', request => {

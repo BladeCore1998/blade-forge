@@ -21,12 +21,18 @@ export async function fetchReport(report: Report): Promise<SqlResult> {
 }
 
 export const operations = ['合计', '平均值', '最大值', '最小值', '计数'] as const
-export type Binding = {
-  dimension: string
+export type Metric = {
   measure: string
   operation: typeof operations[number]
+}
+export type Binding = Metric & {
+  dimension: string
+  breakdown?: string
+  // 未指定时沿用摘要自动选取，显式空数组表示只分析主指标。
+  comparisons?: Metric[]
   order: '原始顺序' | '从高到低' | '从低到高'
 }
+export type MetricPlan = { name: string; binding: Binding }
 export type Source = {
   id: number
   name: string
@@ -37,6 +43,7 @@ export type Source = {
   binding: Binding
   filters: Filter[]
   schemes: Scheme[]
+  plans: MetricPlan[]
 }
 
 export const sourceLabel = (source: Source) => source.sql ? 'SQLite' : source.example ? '示例' : '自定义'
@@ -135,17 +142,49 @@ export function checkFields(data: Dataset) {
 export function bindDataset(data: Dataset, previous?: Binding): Binding {
   const groups = dimensions(data)
   const metrics = measures(data)
-  const dimension = previous && groups.some(f => f.key === previous.dimension) ? previous.dimension : groups[0]?.key ?? ''
+  const dimension = previous && (!previous.dimension || groups.some(f => f.key === previous.dimension)) ? previous.dimension : groups[0]?.key ?? ''
   const measure = previous && metrics.some(f => f.key === previous.measure) ? previous.measure : metrics[0]?.key ?? ''
   return {
     dimension, measure,
+    breakdown: dimension && previous?.breakdown !== dimension && groups.some(f => f.key === previous?.breakdown)
+      ? previous?.breakdown : undefined,
+    comparisons: previous?.comparisons?.filter(m => m.measure !== measure && metrics.some(f => f.key === m.measure)),
     operation: measure ? previous?.operation ?? '合计' : '计数',
     order: previous?.order ?? '原始顺序',
   }
 }
 
+export function defaultBinding(data: Dataset): Binding {
+  const binding = bindDataset(data)
+  // 新导入的第一列常是唯一编号，优先选用可直接预览的分组。
+  binding.dimension = dimensions(data).find(f => distinct(data, f.key).length <= 40)?.key ?? ''
+  return binding
+}
+
+export function bindingError(data: Dataset, binding: Binding) {
+  const { dimension, breakdown, measure, operation, comparisons = [] } = binding
+  const groups = dimensions(data)
+  const metrics = measures(data)
+  if (dimension && !groups.some(f => f.key === dimension)) return '分组维度已失效，请重新选择。'
+  if (breakdown && (!dimension || dimension === breakdown || !groups.some(f => f.key === breakdown))) {
+    return '细分维度已失效，请重新选择。'
+  }
+  if (operation !== '计数' && !metrics.some(f => f.key === measure)) return '指标已失效，请重新选择。'
+  if (operation === '计数' && comparisons.length) return '按记录计数时无需选择对比指标。'
+  const selected = new Set([measure])
+  for (const item of comparisons) {
+    if (selected.has(item.measure) || item.operation === '计数' || !metrics.some(f => f.key === item.measure)) {
+      return '对比指标已失效或重复，请重新配置指标。'
+    }
+    selected.add(item.measure)
+  }
+  if (comparisons.length > 2) return '最多可选择两个对比指标。'
+  return ''
+}
+
 export function makeSource(id: number, name: string, text: string, data: Dataset, previous?: Source): Source {
   const groups = dimensions(data)
+  const binding = previous ? bindDataset(data, previous.binding) : defaultBinding(data)
   const valid = (filters: Filter[]) => filters.every(filter => {
     if (!groups.some(f => f.key === filter.field)) return false
     const options = new Set(distinct(data, filter.field))
@@ -153,9 +192,10 @@ export function makeSource(id: number, name: string, text: string, data: Dataset
   })
   const first = groups[1] ?? groups[0]
   return {
-    id, name, text, data, binding: bindDataset(data, previous?.binding),
+    id, name, text, data, binding,
     filters: previous && valid(previous.filters) ? previous.filters : first ? [{ field: first.key, values: [] }] : [],
     schemes: previous?.schemes.filter(scheme => valid(scheme.filters)) ?? [],
+    plans: previous?.plans.filter(plan => !bindingError(data, plan.binding)) ?? [],
   }
 }
 

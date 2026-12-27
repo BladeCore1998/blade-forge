@@ -19,7 +19,7 @@ async function picture(src: string, chart: boolean) {
 }
 
 // 正文和表格保留原生 Word 结构，只有图表和插图栅格化。
-export async function exportWord(brief: Brief, charts: SVGSVGElement[]) {
+async function wordSection(brief: Brief, charts: SVGSVGElement[]) {
   const color = brief.color.slice(1)
   const children: (Paragraph | Table)[] = []
   const paragraph = (text: string, size: number, bold = false, alignment: Block['align'] = 'left') => {
@@ -42,14 +42,34 @@ export async function exportWord(brief: Brief, charts: SVGSVGElement[]) {
       continue
     }
     if (block.kind !== 'image' && block.text) paragraph(block.text, size + 4, true, block.align)
-    if (block.kind === 'summary') paragraph(highlights(stats).map(row => row.join(' ')).join('     '), 24, true)
-    if (block.kind === 'table') {
+    if (block.kind === 'summary') {
+      const items = highlights(stats, block.summary)
       children.push(new Table({
         width: { size: 100, type: WidthType.PERCENTAGE },
-        rows: tableRows(stats).map((row, i) => new TableRow({
+        rows: [new TableRow({
+          children: items.map(({ label, value }) => new TableCell({
+            width: { size: 100 / items.length, type: WidthType.PERCENTAGE },
+            shading: { fill: 'F6F7FA' },
+            children: [
+              new Paragraph({ alignment: 'center', spacing: { before: 120 }, children: [new TextRun({ text: label, size: 20, color: '565562' })] }),
+              new Paragraph({ alignment: 'center', spacing: { before: 60, after: 120 }, children: [new TextRun({ text: value, size: 30, color, bold: true })] }),
+            ],
+          })),
+        })],
+      }))
+    }
+    if (block.kind === 'table') {
+      const rows = tableRows(stats, block.share)
+      children.push(new Table({
+        width: { size: 100, type: WidthType.PERCENTAGE },
+        rows: rows.map((row, i) => new TableRow({
           tableHeader: i === 0,
-          children: row.map(cell => new TableCell({
-            children: [new Paragraph({ children: [new TextRun({ text: cell, bold: !i })] })],
+          children: row.map((cell, j) => new TableCell({
+            shading: { fill: !i ? color : i % 2 ? 'FFFFFF' : 'F6F7FA' },
+            children: [new Paragraph({
+              alignment: j ? 'right' : 'left', spacing: { before: 75, after: 75 },
+              children: [new TextRun({ text: cell, size: 21, bold: !i || i === rows.length - 1, color: i ? '262436' : 'FFFFFF' })],
+            })],
           })),
         })),
       }))
@@ -63,7 +83,15 @@ export async function exportWord(brief: Brief, charts: SVGSVGElement[]) {
       if (!chart && block.text) paragraph(block.text, 20, false, 'center')
     }
   }
-  return Packer.toBlob(new Document({ sections: [{ children, properties: {
+  return { children, properties: {
     page: { margin: { left: 1350, right: 1350, top: 1000, bottom: 1000 } },
-  } }] }))
+  } }
+}
+
+export async function exportWord(reports: { brief: Brief; charts: SVGSVGElement[] }[]) {
+  const sections = []
+  for (const { brief, charts } of reports) {
+    sections.push(await wordSection(brief, charts))
+  }
+  return Packer.toBlob(new Document({ sections }))
 }

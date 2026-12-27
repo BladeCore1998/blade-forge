@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Database, Play, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, ArrowUpDown, Database, Play, Search, X } from 'lucide-react'
 import ToolEditor from './ToolEditor'
 import ToolIconButton from './ToolIconButton'
 import { checkFields, dimensions, fetchReport, measures, makeSource, parseDataset, reports,
@@ -7,16 +7,50 @@ import { checkFields, dimensions, fetchReport, measures, makeSource, parseDatase
 
 export function DataGrid({ data }: { data: Dataset }) {
   const [page, setPage] = useState(0)
-  const fields = data.fields.filter(f => f.role !== 'hidden')
-  const end = Math.ceil(data.rows.length / 10)
+  const [search, setSearch] = useState('')
+  const [sort, setSort] = useState<{ key: string; desc: boolean }>()
+  const fields = useMemo(() => data.fields.filter(f => f.role !== 'hidden'), [data])
+  const records = useMemo(() => {
+    const term = search.trim().toLowerCase()
+    const matches = data.rows.map((row, i) => ({ row, number: i + 1 }))
+      .filter(({ row }) => !term || fields.some(f => String(row[f.key]).toLowerCase().includes(term)))
+    if (sort) {
+      const order = new Intl.Collator('zh-CN', { numeric: true })
+      matches.sort((a, b) => {
+        const left = a.row[sort.key]
+        const right = b.row[sort.key]
+        const difference = typeof left === 'number' && typeof right === 'number'
+          ? left - right : order.compare(String(left), String(right))
+        return sort.desc ? -difference : difference
+      })
+    }
+    return matches
+  }, [data, fields, search, sort])
+  const end = Math.ceil(records.length / 10)
   const index = Math.min(page, end - 1)
   return <>
+    <div className="bf-search">
+      <label><Search size={15}/><input type="search" aria-label="搜索记录" placeholder="搜索可见字段" value={search}
+        onChange={e => { setSearch(e.target.value); setPage(0) }}/></label>
+      <small>{records.length} / {data.rows.length} 条记录</small>
+    </div>
     <div className="bf-scroll">
       <table className="bf-table">
-        <thead><tr><th>#</th>{fields.map(f => <th key={f.key}>{f.label}</th>)}</tr></thead>
-        <tbody>{data.rows.slice(index * 10, index * 10 + 10).map((r, i) =>
-          <tr key={i}><td>{index * 10 + i + 1}</td>{fields.map(f => <td key={f.key}>{r[f.key]}</td>)}</tr>
-        )}</tbody>
+        <thead><tr><th>#</th>{fields.map(f => {
+          const current = sort?.key === f.key
+          const Icon = !current ? ArrowUpDown : sort.desc ? ArrowDown : ArrowUp
+          return <th key={f.key} aria-sort={current ? sort.desc ? 'descending' : 'ascending' : 'none'}>
+            <button onClick={() => {
+              setPage(0)
+              setSort(current && sort.desc ? undefined : { key: f.key, desc: current })
+            }}>{f.label}<Icon size={13}/></button>
+          </th>
+        })}</tr></thead>
+        <tbody>{records.slice(index * 10, index * 10 + 10).map(({ row, number }) =>
+          <tr key={number}><td>{number}</td>{fields.map(f => <td key={f.key}>{row[f.key]}</td>)}</tr>
+        )}
+        {!records.length && <tr><td colSpan={fields.length + 1}>没有匹配的记录</td></tr>}
+        </tbody>
       </table>
     </div>
     {end > 1 && <div className="brief-actions bf-pager">
@@ -62,6 +96,23 @@ export default function BriefDataset({ sources, editing, configure, onApply, onC
     }
   }
   useEffect(() => { dialog.current?.showModal() }, [])
+  useEffect(() => {
+    if (tab !== '导入数据') return
+    const area = dialog.current?.querySelector('textarea')
+    if (!area) return
+    // 浏览器逐行编辑大段 CSV 时会反复排版。一次替换选区，保留选区外的内容与光标位置。
+    function insertLargeText(event: InputEvent) {
+      if (!event.cancelable || event.isComposing || !['insertFromPaste', 'insertText'].includes(event.inputType)) return
+      const content = event.data ?? event.dataTransfer?.getData('text/plain')
+      if (!content || content.length < 16384 || !content.includes('\n')) return
+      event.preventDefault()
+      const input = event.currentTarget as HTMLTextAreaElement
+      input.setRangeText(content, input.selectionStart, input.selectionEnd, 'end')
+      setText(input.value)
+    }
+    area.addEventListener('beforeinput', insertLargeText)
+    return () => area.removeEventListener('beforeinput', insertLargeText)
+  }, [tab])
   const result = useMemo(() => {
     try { return { data: parseDataset(text) } }
     catch (error) { return { error: (error as Error).message } }
@@ -153,7 +204,7 @@ export default function BriefDataset({ sources, editing, configure, onApply, onC
       <div className="brief-actions bf-apply">
         {data && <span role="status">{data.rows.length} 条记录 · {dimensions(data).length} 个维度 · {measures(data).length} 个指标</span>}
         <button onClick={onClose}>取消</button>
-        <button className="solid" disabled={!data || !!error} onClick={apply}>应用数据</button>
+        <button className="solid" disabled={busy || !data || !!error} onClick={apply}>应用数据</button>
       </div>
     </dialog>
   )

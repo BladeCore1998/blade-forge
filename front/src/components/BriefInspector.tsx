@@ -1,7 +1,9 @@
 import { useRef, useState } from 'react'
-import { ArrowDown, ArrowUp, Copy, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, Check, Copy, Trash2 } from 'lucide-react'
 import { kinds, type Block, type Layout, type Stats } from '../lib/brief'
-import { dimensions, measures, operations, mapFilters, type Binding, type Source } from '../lib/brief-data'
+import { measures, operations, mapFilters, type Binding, type Source } from '../lib/brief-data'
+import { changeMeasure } from '../lib/brief-metrics'
+import { DimensionFields, MetricPlanSelect } from './BriefMetrics'
 import ToolIconButton from './ToolIconButton'
 
 type Props = {
@@ -9,10 +11,11 @@ type Props = {
   update: (next: Layout) => void
   sources: Source[]
   source: Source
-  variables?: Stats['variables']
+  stats?: Stats
   selected: number
   select: (id: number) => void
   duplicate: (block: Block) => void
+  move: (from: number, to: number) => void
   draft: boolean
 }
 
@@ -46,8 +49,9 @@ function ImageField({ onChange }: { onChange: (value: string) => void }) {
   )
 }
 
-export default function BriefInspector({ layout, update, source, sources, variables, selected,
-  select, duplicate, draft }: Props) {
+export default function BriefInspector({ layout, update, source, sources, stats, selected,
+  select, duplicate, move, draft }: Props) {
+  const variables = stats?.variables
   const { blocks } = layout
   const index = blocks.findIndex(item => item.id === selected)
   const block = blocks[index]
@@ -59,12 +63,6 @@ export default function BriefInspector({ layout, update, source, sources, variab
     update({ ...layout, blocks: blocks.map(item => item === block ? { ...item, ...patch } : item) })
   }
   updateRef.current = src => change({ image: src })
-  function move(offset: number) {
-    const next = [...blocks]
-    next.splice(index, 1)
-    next.splice(index + offset, 0, block)
-    update({ ...layout, blocks: next })
-  }
   function insert(key: string) {
     const area = editor.current!
     const token = '{{' + key + '}}'
@@ -78,11 +76,6 @@ export default function BriefInspector({ layout, update, source, sources, variab
 
   return (
     <div className="brief-fields">
-      {!draft && !block && <div className="bf-colors"><span>简报配色</span>
-        {Object.entries({ 紫藤: '#6042a4', 松绿: '#12675f', 靛蓝: '#235392', 朱红: '#ab3929' }).map(([label, color]) =>
-          <button key={color} title={label} aria-label={label} aria-pressed={layout.color === color}
-            style={{ background: color }} onClick={() => update({ ...layout, color })} />)}
-      </div>}
       <label className="field">编辑位置
         <select value={selected} onChange={e => select(Number(e.target.value))}>
           <option value={0}>报头</option>
@@ -92,11 +85,22 @@ export default function BriefInspector({ layout, update, source, sources, variab
       {!block ? <>
         <label className="field">简报标题<input value={layout.title} onChange={e => update({ ...layout, title: e.target.value })} /></label>
         <label className="field">期次与署名<input value={layout.byline} onChange={e => update({ ...layout, byline: e.target.value })} /></label>
+        <div className="bf-cover-options" role="group" aria-label="报头样式">
+          {([['city', '城市'], ['wave', '波纹'], ['plain', '简约']] as const).map(([cover, label]) =>
+            <button key={cover} aria-pressed={layout.cover === cover} onClick={() => update({ ...layout, cover })}>{label}</button>)}
+        </div>
+        <div className="bf-colors"><span>简报配色</span>
+          {Object.entries({ 紫藤: '#6546c9', 靛蓝: '#265eb7', 松绿: '#087568', 琥珀: '#99590d', 朱红: '#b33b3b', 墨黑: '#354258' }).map(([label, color]) =>
+            <button key={color} title={label} aria-label={label} aria-pressed={layout.color === color}
+              style={{ background: color }} onClick={() => update({ ...layout, color })}>
+              {layout.color === color && <Check color="white" size={14}/>}
+            </button>)}
+        </div>
       </> : <>
         {!draft && <div className="brief-ops">
           <label><input type="checkbox" checked={!!block.half} onChange={e => change({ half: e.target.checked })} /> 半栏</label>
-          <ToolIconButton label="上移组件" disabled={!index} onClick={() => move(-1)}><ArrowUp size={16} /></ToolIconButton>
-          <ToolIconButton label="下移组件" disabled={index === blocks.length - 1} onClick={() => move(1)}><ArrowDown size={16} /></ToolIconButton>
+          <ToolIconButton label="上移组件" disabled={!index} onClick={() => move(index, index - 1)}><ArrowUp size={16} /></ToolIconButton>
+          <ToolIconButton label="下移组件" disabled={index === blocks.length - 1} onClick={() => move(index, index + 1)}><ArrowDown size={16} /></ToolIconButton>
           <ToolIconButton label="复制组件" onClick={() => duplicate(block)}><Copy size={16} /></ToolIconButton>
           <ToolIconButton label="删除组件" onClick={() => {
             update({ ...layout, blocks: blocks.filter(item => item !== block) })
@@ -114,23 +118,20 @@ export default function BriefInspector({ layout, update, source, sources, variab
             </select>
           </label>
           {binding && <>
+            <MetricPlanSelect source={target} binding={binding} label="组件维度指标方案"
+              change={next => change({ binding: { ...next, sourceId: binding.sourceId, followFilters: binding.followFilters } })}/>
+            <DimensionFields source={target} binding={binding} change={next => change({ binding: { ...binding, ...next } })}/>
             <div className="brief-pair">
-              <label className="field">分组维度
-                <select value={binding.dimension} onChange={e => change({ binding: { ...binding, dimension: e.target.value } })}>
-                  <option value="">不分组</option>
-                  {dimensions(target.data).map(f => <option key={f.key} value={f.key}>{f.label}</option>)}
-                </select>
-              </label>
               <label className="field">指标字段
-                <select value={binding.operation === '计数' ? '' : binding.measure} onChange={e => change({ binding: {
-                  ...binding, measure: e.target.value, operation: e.target.value ? '合计' : '计数',
-                } })}>
+                <select value={binding.operation === '计数' ? '' : binding.measure}
+                  onChange={e => change({ binding: changeMeasure(binding, e.target.value) })}>
                   <option value="">记录数</option>
                   {measures(target.data).map(f => <option key={f.key} value={f.key}>{f.label}</option>)}
                 </select>
               </label>
               <label className="field">聚合方式
-                <select value={binding.operation} onChange={e => change({ binding: { ...binding, operation: e.target.value as Binding['operation'] } })}>
+                <select value={binding.operation} onChange={e => change({ binding: e.target.value === '计数' ? changeMeasure(binding, '')
+                  : { ...binding, operation: e.target.value as Binding['operation'] } })}>
                   {operations.map(op => <option key={op} disabled={!binding.measure && op !== '计数'}>{op}</option>)}
                 </select>
               </label>
@@ -146,11 +147,24 @@ export default function BriefInspector({ layout, update, source, sources, variab
           </>}
         </>}
         {block.kind === 'image' && <ImageField key={block.id} onChange={src => updateRef.current(src)} />}
-        {block.kind === 'chart' && !draft && <label className="field">图表类型
-          <select value={block.chart} onChange={e => change({ chart: e.target.value as Block['chart'] })}>
-            <option value="bar">柱状图</option><option value="line">折线图</option>
+        {block.kind === 'chart' && <label className="field">图表类型
+          <select value={block.chart ?? 'bar'} onChange={e => change({ chart: e.target.value as Block['chart'] })}>
+            <option value="bar">柱状图</option><option value="line">折线图</option><option value="horizontal">横向条形图</option>
           </select>
         </label>}
+        {block.kind === 'summary' && !draft && <>
+          <label className="field">摘要内容
+            <select value={block.summary ?? 'overview'} onChange={e => change({ summary: e.target.value as Block['summary'] })}>
+              <option value="metrics">多指标对比</option><option value="overview">分组概况</option>
+            </select>
+          </label>
+          {block.summary === 'metrics' && <small>在「指标分析」中选择主指标和最多两个对比指标，可分别设置统计方式。</small>}
+        </>}
+        {block.kind === 'table' && <>
+          <label><input type="checkbox" disabled={!stats?.canShare} checked={!!(block.share && stats?.canShare)}
+            onChange={e => change({ share: e.target.checked })}/> 显示分组占比</label>
+          {!stats?.canShare && <small>占比适用于总计大于零、各组非负的合计或计数。</small>}
+        </>}
         <label className="field">{block.kind === 'image' ? '图片说明' : block.kind === 'text' ? '正文内容' : '组件标题'}
           <textarea key={block.id} ref={editor} value={block.text} rows={block.kind === 'text' ? 5 : 2}
             onChange={e => change({ text: e.target.value })} />
@@ -175,7 +189,8 @@ export default function BriefInspector({ layout, update, source, sources, variab
           {block.kind === 'text' && <label><input type="checkbox" checked={!!block.bold} onChange={e => change({ bold: e.target.checked })} /> 加粗</label>}
         </div>}
       </>}
-      <small>{draft ? '数据已固定。修改仅作用于这份稿件。' : '点选报头或任一组件即可编辑。两个相邻的半栏组件可并排显示。'}</small>
+      {draft && <small>数据已固定。修改仅作用于这份稿件。</small>}
+      {!draft && block && <small>选中画布上的组件，用 Alt + ↑ / ↓ 移动。相邻半栏可并排显示。</small>}
     </div>
   )
 }

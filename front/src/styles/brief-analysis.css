@@ -1,0 +1,111 @@
+.bf-analysis {
+  display: grid; grid-template-columns: clamp(286px,23vw,332px) minmax(0,1fr); align-items: start;
+  background: var(--stage); border: 1px solid var(--line); border-top: 0; border-radius: 0 0 13px 13px; overflow: clip;
+}
+.bf-analysis aside {
+  min-width: 0; align-self: stretch; padding: 0 18px 18px; background: var(--panel); border-right: 1px solid var(--line);
+}
+.brief .bf-analysis .bf-head { min-height: 44px; }
+.bf-analysis .bf-head small { font-weight: 400; }
+.bf-analysis .bf-filters { padding-top: 5px; gap: 6px; }
+.bf-source .bf-plan-select, .bf-analysis .bf-plan-select { margin-top: 14px; }
+.bf-source .bf-group:not(.metric) .field { margin-top: 8px; }
+.brief .bf-expand-metrics { display: none; }
+.bf-plan-save, .bf-plan-save span { display: flex; align-items: center; gap: 6px; }
+.bf-plan-save { min-height: 32px; margin-top: 5px; justify-content: space-between; }
+.bf-plan-save span { color: var(--mint); font-size: 12px; }
+.bf-plan-save button, .brief .bf-add-metric { color: var(--accent); font-size: 13px; padding: 4px 2px; min-height: 30px; }
+.bf-plan-save form { width: 100%; display: grid; grid-template-columns: minmax(0,1fr) auto auto; gap: 6px; }
+.bf-plan-save form small { grid-column: 1 / -1; }
+.bf-analysis-section { border-top: 1px solid var(--line); margin-top: 13px; }
+.bf-metric-fields { display: grid; gap: 8px; }
+.bf-metric-row { display: grid; align-items: center; grid-template-columns: minmax(0,1fr) 92px 30px; gap: 6px; }
+.bf-metric-row span { justify-self: center; padding: 3px 5px; font-size: 12px; border-radius: 5px; color: var(--accent); background: var(--tint); }
+.brief .bf-add-metric { border: 1px dashed var(--control-border); }
+.bf-results {
+  display: grid; grid-template-columns: minmax(0,1fr); gap: 18px; min-width: 0; padding: 22px clamp(14px,2vw,32px) 28px;
+  font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
+}
+.bf-results-title, .bf-plot-head, .bf-plot-head > div, .bf-finding dt, .bf-results h3 {
+  display: flex; align-items: center; gap: 6px;
+}
+.bf-results-title, .bf-plot-head { justify-content: space-between; }
+.bf-results-title h2 { font-size: 19px; margin: 0 0 5px; color: var(--ink); }
+.brief .bf-results-title select { width: auto; flex: none; }
+.bf-results h3 { color: var(--ink); font-size: 15px; margin: 0; }
+.bf-analysis-cards { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0,1fr); gap: 14px; }
+.bf-analysis-cards button, .bf-distribution, .bf-analysis-table {
+  border: 1px solid var(--line); border-radius: 11px; background: var(--panel); min-width: 0;
+}
+.brief .bf-analysis-cards button {
+  position: relative; text-align: left; padding: 16px 18px; flex-direction: column; align-items: start; container-type: inline-size;
+}
+.brief .bf-analysis-cards button[aria-pressed=true] { border-color: var(--accent); background: var(--tint); color: var(--accent); }
+.bf-analysis-cards button span { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; min-height: 21px; }
+.bf-analysis-cards button small { border: 1px solid var(--edge); line-height: 18px; padding: 0 6px; border-radius: 5px; color: inherit; }
+.bf-analysis-cards button strong { font: bold clamp(22px,2.1vw,32px)/1.2 Arial,sans-serif; color: var(--ink); max-width: 68%; }
+.bf-analysis-cards .bf-spark { width: min(30%, 104px); position: absolute; bottom: 16px; right: 16px; color: var(--accent); }
+.bf-analysis-cards button:nth-child(2) .bf-spark { color: var(--electric); }
+.bf-analysis-cards button:nth-child(3) .bf-spark { color: var(--mint); }
+@container (width < 174px) {
+  .bf-analysis-cards .bf-spark { display: none; }
+  .bf-analysis-cards button strong { max-width: 100%; }
+}
+.bf-distribution { display: grid; grid-template-columns: minmax(0,1fr) clamp(205px,18vw,286px); }
+.bf-plot, .bf-finding, .bf-analysis-table { min-width: 0; padding: 18px 20px; }
+.bf-plot-head > div { gap: 2px; padding: 2px; background: var(--well); border-radius: 8px; }
+.bf-plot-head button[aria-pressed=true] { color: var(--accent); background: var(--tint); border-color: var(--edge); }
+.bf-plot .brief-chart { margin-top: 14px; max-height: 360px; scrollbar-width: thin; }
+.bf-plot .brief-chart svg { max-width: 840px; margin: auto; }
+.bf-plot .brief-chart text { fill: var(--control); }
+.bf-plot .brief-chart svg > path { stroke: var(--line); }
+.bf-plot .brief-chart rect[fill="#f1f1f7"] { fill: var(--surface-raised); }
+.bf-finding { background: color-mix(in srgb, var(--accent) 4%, transparent); border-left: 1px solid var(--line); }
+.bf-finding p { color: var(--control); line-height: 1.85; font-size: 13px; margin: 12px 0; }
+.bf-finding dl { display: grid; margin: 0; gap: 12px; }
+.bf-finding dl div { padding-top: 12px; border-top: 1px solid var(--line); }
+.bf-finding dt { font-size: 13px; color: var(--muted); }
+.bf-finding dd { margin: 5px 0 0; font: bold 20px Arial,sans-serif; color: var(--ink); }
+.bf-finding dt svg { color: var(--accent); }
+.bf-finding dl div + div svg { color: var(--mint); }
+.bf-analysis-table h3 svg { color: var(--accent); }
+.bf-analysis-table :is(th,td) { text-align: right; }
+.bf-analysis-table :is(th,td):first-child { text-align: left; }
+.bf-analysis-table tbody tr:last-child { font-weight: 600; background: var(--tint); color: var(--accent); }
+@media screen {
+  .bf-report-table { overflow-x: auto; }
+  .bf-report-table th { min-width: 5em; }
+  .bf-report-table th:nth-child(n+3) { min-width: 7em; }
+}
+@media screen and (min-width: 901px) {
+  .bf-analysis :is(button,input,select,summary) { scroll-margin-top: calc(var(--workspace-top) + 10px); }
+}
+@media screen and (min-width: 901px) and (max-width: 1110px) {
+  .brief .brief-top .brief-tabs button { gap: 4px; padding-inline: 5px; font-size: 13px; }
+  .brief .brief-top .brief-actions { gap: 5px; }
+  .brief .brief-top .bf-batch-button span { display: none; }
+}
+@media screen and (max-width: 1170px) {
+  .bf-distribution { grid-template-columns: minmax(0,1fr); }
+  .bf-finding { border-left: 0; border-top: 1px solid var(--line); }
+  .bf-finding dl { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .bf-analysis-cards { gap: 8px; }
+  .brief .bf-analysis-cards button { padding: 12px; }
+}
+@media screen and (max-width: 900px) {
+  .bf-analysis { grid-template-columns: minmax(0,1fr); }
+  .bf-analysis aside { border: 0; border-bottom: 1px solid var(--line); padding: 0 14px 10px; }
+  .brief .bf-expand-metrics { display: flex; width: 100%; padding: 10px 4px 4px; color: var(--accent); }
+  .bf-analysis aside:not(.expanded) :is(.bf-analysis-section,.bf-plan-save,.bf-filters) { display: none; }
+  .bf-results { gap: 12px; padding: 16px 10px; }
+  .bf-plot, .bf-finding, .bf-analysis-table { padding: 14px; }
+}
+@media screen and (max-width: 620px) {
+  .bf-results-title h2 { font-size: 16px; }
+  .bf-analysis-cards { grid-auto-flow: row; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .bf-analysis-cards button:first-child { grid-column: 1/-1; }
+  .bf-analysis-cards button:nth-child(2):last-child { grid-column: 1/-1; }
+  .bf-analysis-cards button:first-child strong { font-size: 26px; }
+  .bf-analysis-table :is(th,td) { padding: 10px; }
+  .bf-finding dd { font-size: 18px; }
+}
