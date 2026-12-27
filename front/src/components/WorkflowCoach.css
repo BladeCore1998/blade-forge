@@ -1,0 +1,138 @@
+.wf-dialog:has(.wf-guide) { width: min(720px, 94vw); }
+.wf-guide-intro { display: flex; align-items: baseline; gap: 5px 12px; flex-wrap: wrap; }
+.wf-guide-intro span { font-size: 12px; color: var(--success); }
+.wf-lesson-nav .wf-lesson-check { color: var(--success); }
+.wf-lessons { display: grid; grid-template-columns: 185px minmax(0, 1fr); gap: 16px; margin-top: 19px; }
+.wf-lesson-nav { display: grid; grid-template-rows: repeat(5, 1fr); gap: 6px; }
+.wf-lesson-nav button {
+  --lesson-color: var(--accent); justify-content: flex-start; padding: 8px 10px; gap: 11px; font-size: 14px;
+  color: var(--label); border-color: transparent; border-radius: 10px; font-weight: 500;
+}
+.wf-lesson-nav button[data-scene="branch"] { --lesson-color: #9463e9; }
+.wf-lesson-nav button[data-scene="multi"] { --lesson-color: #159db1; }
+.wf-lesson-nav button[data-scene="transfer"] { --lesson-color: #d65488; }
+.wf-lesson-nav button[data-scene="todo"] { --lesson-color: #dc841e; }
+.wf-lesson-nav button span {
+  display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; color: var(--lesson-color);
+  background: color-mix(in srgb, var(--lesson-color) 13%, var(--panel));
+}
+.wf-lesson-nav button[aria-pressed=true] {
+  color: var(--accent); border-color: color-mix(in srgb, var(--select) 45%, var(--line)); background: var(--tint);
+}
+.wf-lesson-nav button > svg { margin-left: auto; }
+.wf-lesson-detail {
+  border-radius: 13px; border: 1px solid var(--line); padding: 21px; display: flex; flex-direction: column;
+  background: linear-gradient(145deg, var(--tint), var(--well) 60%);
+}
+.wf-lesson-detail > div, .wf-lesson-detail > div span, .wf-guide-shortcuts, .wf-manual summary {
+  display: flex; gap: 7px; align-items: center;
+}
+.wf-lesson-detail > div { justify-content: space-between; flex-wrap: wrap; }
+.wf-lesson-detail > div span { color: var(--muted); font-size: 12px; gap: 5px; }
+.wf-lesson-detail > div h3 { font-size: 17px; }
+.wf-lesson-detail > p { min-height: 44px; }
+.wf-guide .wf-lesson-detail ol { margin: 18px 0; }
+.wf-guide .wf-lesson-detail li { font-size: 13px; line-height: 22px; gap: 10px; }
+.wf-guide .wf-lesson-detail li:not(:last-child) { padding-bottom: 12px; }
+.wf-lesson-detail li b {
+  display: grid; place-items: center; width: 22px; height: 22px; flex: none; border-radius: 50%;
+  color: var(--accent); background: var(--panel); border: 1px solid var(--edge); font: 600 11px var(--font-mono);
+}
+.wf-lesson-detail li:not(:last-child)::after {
+  content: ''; position: absolute; left: 11px; top: 23px; bottom: 1px; border-left: 1px dashed var(--joint);
+}
+.wf-lesson-detail button.wf-primary { margin-top: auto; min-height: 38px; gap: 9px; }
+.wf-guide-shortcuts { margin: 14px 0; gap: 18px; }
+.wf-manual { border-top: 1px solid var(--line); }
+.wf-manual summary { font-size: 13px; color: var(--control); padding-top: 15px; cursor: pointer; }
+.wf-manual summary svg:last-child { margin-left: auto; }
+.wf-manual[open] summary svg:last-child { transform: rotate(90deg); }
+.wf[data-tour] .wf-compare-tabs { display: flex; gap: 6px; margin-bottom: 10px; }
+.wf[data-tour] .wf-compare-tabs button {
+  flex: 1; background: var(--well); border: 1px solid var(--edge); padding-block: 8px; color: var(--label);
+}
+.wf[data-tour] .wf-compare-tabs button[aria-pressed=true] { color: var(--accent); border-color: var(--select); }
+.wf[data-tour] .wf-compare-tabs small { display: none; }
+.wf[data-tour] .wf-dialog:has(.wf-tasks) .wf-receipt button { width: fit-content; }
+.wf[data-tour="completeTodo"] .wf-receipt button,
+.wf[data-tour="transfer"] .wf-decision-panel [data-decision="transfer"] { background: var(--primary); color: white; }
+@media (max-width: 620px) {
+  .wf-lessons { grid-template-columns: minmax(0,1fr); gap: 12px; margin-top: 12px; }
+  .wf-lesson-nav { grid-template-columns: repeat(2, minmax(0,1fr)); grid-template-rows: auto; }
+  .wf-lesson-nav button { border-color: var(--line); gap: 6px; font-size: 13px; padding: 5px 8px; }
+  .wf-lesson-nav button:first-child { grid-column: 1/-1; }
+  .wf-lesson-nav button span { width: 26px; height: 26px; border-radius: 7px; }
+  .wf-lesson-detail { padding: 13px; }
+  .wf-lesson-detail > div h3 { font-size: 15px; }
+  .wf-guide .wf-lesson-detail ol { margin: 12px 0; }
+  .wf-guide .wf-lesson-detail li:not(:last-child) { padding-bottom: 8px; }
+  .wf-guide-shortcuts { margin: 9px 0; }
+  .wf-manual summary { padding-top: 11px; }
+}
+
+.wf[data-tour] .wf-dialog[open] { animation: none; }
+.wf[data-tour] .wf-dialog::backdrop { background: #0b112126; backdrop-filter: none; }
+.wf[data-tour] .wf-graph { zoom: 1 !important; }
+.wf[data-tour="done"] .wf-receipt button { display: none; }
+.wf[data-tour] .wf-receipt p { max-height: 17svh; overflow: auto; }
+.wf[data-tour="read"] .wf-receipt button { background: var(--primary); color: white; }
+.wf[data-tour] .wf-save-actions { justify-content: space-between; }
+.wf[data-tour] .wf-save-actions button:first-child { color: var(--accent); }
+.wf[data-tour] [data-spotlight] { pointer-events: auto; }
+.wf[data-tour] .wf-link [data-spotlight] { color: white; background: var(--primary); border-color: var(--primary); }
+.wf[data-tour] [data-spotlight]:focus-visible { outline: none; }
+.wf-coach {
+  --coach: var(--select); position: fixed; inset: 0; z-index: 1100; pointer-events: none;
+  color: var(--label); font-size: 14px; text-align: left; line-height: 1.55; font-weight: 400;
+}
+.wf[data-tour="done"] .wf-coach { --coach: var(--success); }
+.wf-coach-frame {
+  position: absolute; border: 2px solid var(--coach); border-radius: 13px;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--coach) 25%, transparent), 0 0 0 150vmax #040b1ab0;
+}
+[data-theme="light"] .wf-coach-frame {
+  box-shadow: 0 0 0 4px #a2bbff60, 0 0 0 150vmax #101b377a;
+}
+.wf-coach-card {
+  position: absolute; pointer-events: auto; background: var(--panel); border: 1px solid var(--edge);
+  border-radius: 15px; box-shadow: 0 10px 42px #06112c40, 0 2px 8px #06112c12;
+}
+.wf-coach-card::before {
+  position: absolute; content: ''; width: 12px; height: 12px; background: var(--panel);
+  border: solid var(--edge); border-width: 1px 0 0 1px; transform: rotate(var(--arrow));
+}
+.wf-coach-card[data-side="right"]::before { top: calc(var(--tip) - 7px); left: -7px; --arrow: -45deg; }
+.wf-coach-card[data-side="left"]::before { top: calc(var(--tip) - 7px); right: -7px; --arrow: 135deg; }
+.wf-coach-card[data-side="below"]::before { left: calc(var(--tip) - 7px); top: -7px; --arrow: 45deg; }
+.wf-coach-card[data-side="above"]::before { left: calc(var(--tip) - 7px); bottom: -7px; --arrow: 225deg; }
+.wf-coach-inner {
+  position: relative; padding: 13px 17px 16px; overflow: auto; max-height: inherit;
+  border-radius: inherit; scrollbar-width: thin; overscroll-behavior: contain;
+}
+.wf-coach header, .wf-coach footer, .wf-coach footer span { display: flex; gap: 8px; align-items: center; }
+.wf-coach header { color: var(--coach); font-size: 12px; }
+.wf-coach header span { font: 600 12px var(--font-mono); }
+.wf-coach header button { margin-left: auto; gap: 4px; font-size: 12px; height: 27px; padding-inline: 5px; color: var(--muted); }
+.wf-coach header .wf-coach-again { color: var(--accent); }
+.wf-coach header .wf-coach-again + button { margin-left: 0; }
+.wf-coach-meter { display: flex; gap: 3px; margin: 6px 0 13px; }
+.wf-coach-meter i { height: 3px; flex: 1; border-radius: 5px; background: var(--edge); }
+.wf-coach-meter [data-on="true"] { background: var(--coach); }
+.wf-coach h3 { font-size: 16px; line-height: 1.5; margin-bottom: 6px; color: var(--ink); overflow-wrap: anywhere; }
+.wf-coach p { color: var(--control); }
+.wf-coach small { display: block; font-size: 12px; margin-top: 6px; color: var(--muted); overflow-wrap: anywhere; }
+.wf-coach small[role="alert"] { color: var(--warning); }
+.wf-coach footer { margin-top: 13px; justify-content: space-between; }
+.wf-coach footer span { margin-left: auto; color: var(--accent); font-size: 12px; gap: 5px; min-height: 26px; }
+.wf-coach footer button { gap: 4px; min-height: 32px; font-size: 13px; white-space: nowrap; }
+.wf-coach .wf-coach-sample { color: var(--accent); }
+.wf-coach footer button.wf-primary { padding-inline: 12px; }
+.wf-coach footer button.wf-primary:only-child { margin-left: auto; }
+@media (max-width: 420px), (max-height: 560px) {
+  .wf-coach-inner { padding: 9px 13px 12px; }
+  .wf-coach h3 { font-size: 15px; margin-bottom: 3px; }
+  .wf-coach-meter { margin: 4px 0 9px; }
+  .wf-coach footer { margin-top: 9px; gap: 4px; }
+  .wf-coach footer button { font-size: 12px; }
+  .wf-coach footer button.wf-primary { padding-inline: 9px; }
+}
