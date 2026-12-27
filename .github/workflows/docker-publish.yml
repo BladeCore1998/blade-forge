@@ -61,7 +61,7 @@ jobs:
         run: |
           docker compose -f docker/docker-compose.common.yml up -d --wait
           docker compose -f docker/docker-compose.yml up -d --pull never --wait
-          python3 deploy/smoke.py
+          python3 deploy/smoke.py --without-storage
       - uses: actions/setup-node@v6
         with:
           node-version: 24

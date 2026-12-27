@@ -14,7 +14,7 @@ services:
       timeout: 3s
       retries: 5
 
-  # 以下服务按需启用，主站和实验单元均不依赖它们。
+  # 可使用外部服务或按需启用以下配置。完整素材依赖 RustFS，智能问数使用 MySQL。
   mysql:
     profiles: [mysql]
     image: mysql:8.4

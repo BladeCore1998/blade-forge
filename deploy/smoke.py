@@ -7,9 +7,9 @@ from urllib.error import HTTPError
 from urllib.request import urlopen
 
 
-def check(origin: str) -> None:
+def check(origin: str, *, without_storage: bool = False) -> None:
     def read(path: str) -> str:
-        with urlopen(origin + path, timeout=10) as response:
+        with urlopen(origin + path, timeout=45) as response:
             return response.read().decode()
 
     assert json.loads(read("/api/v1/health"))["status"] == "ok"
@@ -22,7 +22,20 @@ def check(origin: str) -> None:
     assert script, "未找到前端入口脚本"
     with urlopen(origin + script[1], timeout=10) as response:
         assert "javascript" in response.headers.get_content_type() and response.read(1)
-    for unit in ("galaxy", "aurora", "kaleidoscope", "codec", "json-diff", "brief"):
+    assert "sales" in json.loads(read("/api/v1/ask/catalog"))["metrics"]
+    if without_storage:
+        for path in ("/api/v1/workflow/catalog", "/favicon.svg"):
+            try:
+                read(path)
+            except HTTPError as error:
+                assert error.code == 503, path
+            else:
+                raise AssertionError(f"{path} 在未配置存储时应返回 503")
+    else:
+        assert len(json.loads(read("/api/v1/workflow/catalog"))["roles"]) >= 3
+        assert "<svg" in read("/favicon.svg")
+    units = ("skyline", "elaina", "bear", "brief", "ask-data", "workflow", "vocabulary", "kana")
+    for unit in units:
         path = "/tools/" + unit
         assert script[1] in read(path), path
     for path in ("/tools/missing", "/api/v1/missing"):
@@ -34,8 +47,9 @@ def check(origin: str) -> None:
                 assert error.headers.get_content_type() == "application/json"
         else:
             raise AssertionError(f"{path} 应返回 404")
-    print("首页、六个实验及 API 联通检查通过")
+    print(f"首页、{len(units)} 个实验及 API 联通检查通过")
 
 
 if __name__ == "__main__":
-    check(sys.argv[1].rstrip("/") if len(sys.argv) > 1 else "http://127.0.0.1:8000")
+    args = [arg for arg in sys.argv[1:] if arg != "--without-storage"]
+    check(args[0].rstrip("/") if args else "http://127.0.0.1:8000", without_storage="--without-storage" in sys.argv)

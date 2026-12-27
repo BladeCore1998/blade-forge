@@ -8,6 +8,15 @@ services:
       SITE_TAGLINE: ${SITE_TAGLINE:-}
       SITE_BIOGRAPHY: ${SITE_BIOGRAPHY:-}
       SITE_EMAIL: ${SITE_EMAIL:-}
+      WORKFLOW_DB_PATH: /srv/data/workflow.sqlite3
+      AGENT_BASE_URL: ${AGENT_BASE_URL:-}
+      AGENT_MODEL: ${AGENT_MODEL:-}
+      AGENT_API_KEY: ${AGENT_API_KEY:-}
+      ASK_REGISTRY: ${ASK_REGISTRY:-0}
+      ASK_ADMIN_TOKEN: ${ASK_ADMIN_TOKEN:-}
+      ASK_SOURCE_TABLES: ${ASK_SOURCE_TABLES:-}
+      ASK_RELATION_TABLES: ${ASK_RELATION_TABLES:-}
+      ASK_RELATION_MODEL_TABLES: ${ASK_RELATION_MODEL_TABLES:-}
       REDIS_HOST: ${REDIS_HOST:-}
       REDIS_PORT: ${REDIS_PORT:-6379}
       REDIS_DB: ${REDIS_DB:-0}
@@ -18,11 +27,15 @@ services:
       MYSQL_USER: ${MYSQL_USER:-forge}
       MYSQL_PASSWORD: ${MYSQL_PASSWORD:-}
       MYSQL_DATABASE: ${MYSQL_DATABASE:-blade_forge}
+      MYSQL_MIGRATION_USER: ${MYSQL_MIGRATION_USER:-}
+      MYSQL_MIGRATION_PASSWORD: ${MYSQL_MIGRATION_PASSWORD:-}
       RUSTFS_ENDPOINT: ${RUSTFS_ENDPOINT:-}
       RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY:-}
       RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY:-}
       RUSTFS_REGION: ${RUSTFS_REGION:-us-east-1}
       RUSTFS_BUCKET: ${RUSTFS_BUCKET:-}
+    volumes:
+      - workflow-data:/srv/data
     networks:
       common:
         aliases: [blade-forge-api]
@@ -43,6 +56,9 @@ services:
       interval: 10s
       timeout: 5s
       retries: 6
+
+volumes:
+  workflow-data:
 
 networks:
   common:
