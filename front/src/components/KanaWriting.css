@@ -1,0 +1,70 @@
+.kana-writing {
+  --paper: #faefd7;
+  --ink-brush: #312838;
+  --pen: #bd412f;
+  margin-block: 10px 16px;
+}
+.kana-pen-tools { display: flex; gap: 6px; margin-bottom: 14px; align-items: center; }
+.kana-pen-tools button:not(.tool-icon-button) { font-size: 13px; padding: 6px 9px; min-height: 34px; }
+.kana-pen-tools button:nth-child(3) { margin-left: auto; }
+.kana-pen-tools button:first-child { color: var(--accent); border-color: var(--rim); }
+.kana-paper {
+  display: grid;
+  grid-template-columns: minmax(0, 350px) minmax(54px, 72px);
+  gap: 16px;
+  justify-content: center;
+  align-items: center;
+  background: var(--editor);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 18px;
+}
+.kana-pad, .kana-strokes svg { display: block; width: 100%; aspect-ratio: 1; fill: none; stroke-linejoin: round; stroke-linecap: round; }
+.kana-pad {
+  background: var(--paper);
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 5px var(--paper), inset 0 0 0 6px #ce947d, 0 4px 12px #170d0d20;
+  touch-action: none;
+  user-select: none;
+  cursor: crosshair;
+}
+.kana-rules { stroke: #d4a595; stroke-dasharray: 1.2 1.3; stroke-width: .32; }
+.kana-template { stroke: #31283823; stroke-width: 4.9; }
+.kana-template .target { stroke: #c94b3248; }
+.kana-origin { fill: var(--pen); }
+.kana-origin path { stroke: var(--pen); stroke-width: 1.35; fill: none; }
+.kana-brush { stroke: var(--ink-brush); stroke-width: 3.9; }
+.kana-brush.demo { stroke: var(--pen); }
+.kana-brush.miss { opacity: .62; stroke: var(--pen); stroke-width: 2; stroke-dasharray: 2 2; }
+.kana-strokes { display: grid; gap: 9px; }
+.kana-strokes button:not(.tool-icon-button) { position: relative; padding: 4px; }
+.kana-strokes button[aria-current="step"] { border-color: var(--accent); background: var(--wash); }
+.kana-strokes svg { stroke-width: 5; stroke: var(--control-border); }
+.kana-strokes .now { stroke: var(--accent); stroke-width: 7; }
+.kana-strokes .prior { stroke: var(--label); }
+.kana-strokes small { position: absolute; left: 3px; top: 2px; font: 11px var(--font-mono); color: var(--muted); }
+.kana-strokes small svg { color: var(--mint); width: 13px; stroke-width: 2; stroke: currentColor; }
+.kana-writing-status {
+  display: flex;
+  align-items: center;
+  margin-top: 12px;
+  gap: 14px;
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+.kana-writing-status b { color: var(--accent); flex: none; }
+.kana-writing-status[data-error="true"] { color: var(--warning); }
+@media (max-width: 1100px) {
+  .kana-paper { gap: 12px; padding: 12px; grid-template-columns: minmax(0, 320px) 55px; }
+}
+@media (max-width: 550px) {
+  .kana-paper { grid-template-columns: minmax(0, 306px); padding: 10px; }
+  .kana-strokes { display: flex; justify-content: center; }
+  .kana-strokes button { width: 20%; max-width: 56px; }
+  .kana-pen-tools button:not(.tool-icon-button) { font-size: 12px; padding: 5px 7px; gap: 4px; }
+  .kana-writing-status { gap: 8px; font-size: 12px; }
+}
+@media (max-width: 380px) {
+  .kana-pen-tools button:not([aria-label]) svg { display: none; }
+}

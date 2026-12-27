@@ -1,0 +1,585 @@
+import { expect, type Page } from '@playwright/test'
+import { isPicture, test } from './vocabulary-assets'
+import { utilities } from '../src/config/site'
+import { prepareMaterials } from '../src/lib/materials'
+
+const path = '/tools/vocabulary'
+const api = '/api/v1/vocabulary/recommendations'
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
+let bank: typeof import('../src/lib/word-bank').bank
+let plans: Record<string, { words: string[]; tip: string }>
+test.beforeAll(async ({ baseURL }) => {
+  await prepareMaterials('vocabulary', baseURL)
+  bank = (await import('../src/lib/word-bank')).bank
+  plans = Object.fromEntries(Object.entries(bank).map(([key, words]) =>
+    [key, { words: [...words.slice(0, 15).reverse(), ...words.slice(15)].map(w => w.term), tip: '试着模拟一次对话。' }]))
+})
+
+async function fits(page: Page) {
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth &&
+    [...document.querySelectorAll('.word-sheet, .word-aside, .word-list')].every(el => el.scrollWidth <= el.clientWidth)
+  )).toBe(true)
+}
+
+async function aboveFold(page: Page, selector: string) {
+  await expect.poll(() => page.locator(selector).evaluate(element => {
+    const rect = element.getBoundingClientRect()
+    return rect.top >= document.querySelector('.app-header')!.getBoundingClientRect().bottom && rect.bottom <= innerHeight
+  })).toBe(true)
+}
+
+test('入口和封面、键盘操作、主题、刷新与返回', async ({ page, isMobile }, info) => {
+  const calls: string[] = []
+  page.on('request', req => { if (new URL(req.url()).pathname.startsWith('/api/') && !isPicture(req)) calls.push(req.url()) })
+  await page.addInitScript(() => Object.defineProperty(window, 'WebGL2RenderingContext', { value: undefined }))
+  await page.goto(path)
+  const heading = page.getByRole('heading', { name: '英语单词速记' })
+  await expect(heading).toBeVisible()
+  await expect(page.locator('.word-collapse')).toBeVisible({ visible: isMobile })
+  await expect(page.locator('.word-coach header')).toBeVisible({ visible: !isMobile })
+  const next = utilities[(utilities.findIndex(item => item.id === 'vocabulary') + 1) % utilities.length]
+  await expect(page.getByRole('link', { name: next.title })).toHaveAttribute('href', next.to)
+  await expect(page.locator('.word-face h2')).toHaveText('journey')
+  await page.screenshot({ path: `output/playwright/words-${info.project.name}.png`, fullPage: true })
+  await fits(page)
+  await button(page, '用法提示').press('Enter')
+  await expect(page.locator('.word-note')).toContainText('trip')
+  await button(page, '遮住释义').press('Enter')
+  await expect(page.locator('.word-note')).toHaveCount(0)
+  await expect(page.getByText('旅程', { exact: false })).toHaveCount(0)
+  await button(page, '查看释义与例句').press('Enter')
+  await expect(page.locator('.word-meaning')).toContainText('旅程')
+  await button(page, '需复习').press('Space')
+  await expect(page.locator('.word-face h2')).toHaveText('ticket')
+  await expect(button(page, '查看释义与例句')).toBeVisible()
+  await button(page, '切换到明亮主题').press('Enter')
+  await button(page, '遮住释义').press('Space')
+  await expect(page.locator('.word-face h2')).toHaveText('ticket')
+  await expect(page.locator('.word-list [data-mark="review"]')).toHaveCount(1)
+  if (isMobile) await page.locator('.word-collapse').click()
+  await button(page, '挑战').click()
+  await button(page, '10 词').click()
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+  await page.getByRole('button', { name: /accommodation/ }).first().click()
+  await aboveFold(page, '.word-face h2')
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await page.screenshot({ path: `output/playwright/words-light-${info.project.name}.png`, fullPage: true, scale: 'css' })
+  await fits(page)
+  await page.reload()
+  await expect(page.locator('.word-face h2')).toHaveText('journey')
+  await expect(page.locator('.word-list [data-mark]')).toHaveCount(0)
+  expect(calls).toEqual([])
+  await page.getByRole('link', { name: '返回实验单元' }).click()
+  const card = page.getByRole('link', { name: /英语单词速记/ })
+  await expect(card.locator('.unit-label')).toHaveText('WORD SPRINT')
+  await expect.poll(() => card.locator('img').evaluate(img => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)
+  await card.screenshot({ path: `output/playwright/words-cover-${info.project.name}.png` })
+  await card.click()
+  await expect(heading).toBeVisible()
+})
+
+test('Agent 按目标选词，不上传选择或答题内容，完成后可重测单个错词', async ({ page, isMobile }, info) => {
+  const requests: unknown[] = []
+  await page.route('**/api/**', route => {
+    const req = route.request()
+    if (isPicture(req)) return route.fallback()
+    requests.push([req.method(), new URL(req.url()).pathname, new URL(req.url()).search, req.postData()])
+    return route.fulfill({ json: { source: 'agent', plans } })
+  })
+  await page.goto(path)
+  if (isMobile) await page.locator('.word-collapse').click()
+  await button(page, '职场沟通').press('Enter')
+  await button(page, '进阶').press('Enter')
+  await button(page, 'Agent 推荐').click()
+  await expect(page.getByRole('status')).toContainText('试着模拟一次对话')
+  await expect(page.locator('.word-face h2')).toHaveText('urgent')
+  if (isMobile) await button(page, '回到词卡').click()
+  await page.getByLabel('测验题型').selectOption('spelling')
+  for (let i = 0; i < 5; i++) await button(page, '记住了').press('Enter')
+  let first = ''
+  for (let i = 0; i < 5; i++) {
+    const prompt = await page.locator('.word-question h2').innerText()
+    const term = bank['work-2'].find(w => w.meaning === prompt)!.term
+    if (i === 0) first = term
+    const input = page.getByLabel('拼写单词')
+    await input.fill(i === 0 ? 'private-spelling-answer' : term.toUpperCase())
+    await input.press('Enter')
+    await expect(page.getByRole('status')).toContainText(i === 0 ? '需复习' : '答对了')
+    await button(page, i === 4 ? '查看结果' : '下一题').press('Enter')
+  }
+  await expect(page.locator('.word-percent')).toHaveText('80%')
+  await expect(page.locator('.word-suggestion span').first()).toHaveText(first + ' · 拼写')
+  await expect(page.locator('.word-result li')).toContainText('private-spelling-answer')
+  await page.locator('.word-result li summary').click()
+  await expect(page.locator('.word-note')).toBeVisible()
+  await fits(page)
+  await page.screenshot({ path: `output/playwright/words-result-${info.project.name}.png`, fullPage: true })
+  await button(page, '只测错词').click()
+  await page.getByLabel('拼写单词').fill(first)
+  await button(page, '提交').click()
+  await button(page, '查看结果').click()
+  await expect(page.locator('.word-percent')).toHaveText('100%')
+  await expect(button(page, '只测错词')).toHaveCount(0)
+  await button(page, '学习下一组').click()
+  await expect(page.locator('.word-face h2')).toBeVisible()
+  expect(requests).toEqual([['GET', api, '', null]])
+})
+
+test('接口故障仍可中英互选和升档，提交后不能改答', async ({ page, isMobile }, info) => {
+  await page.route('**' + api, route => route.fulfill({ status: 503 }))
+  await page.goto(path)
+  if (isMobile) await page.locator('.word-collapse').click()
+  await button(page, 'Agent 推荐').click()
+  await expect(page.getByRole('status')).toContainText('已使用本地推荐')
+  if (isMobile) await button(page, '回到词卡').click()
+  await button(page, '开始测验').press('Enter')
+  for (let i = 0; i < 5; i++) {
+    const prompt = await page.locator('.word-question h2').innerText()
+    const word = bank['travel-1'].find(w => w.meaning === prompt || w.term === prompt)!
+    const choices = page.locator('.word-options button')
+    await expect(choices).toHaveCount(4)
+    await choices.filter({ hasText: i % 2 ? word.term : word.meaning }).press('Enter')
+    await expect(page.getByRole('status')).toContainText('答对了')
+    await expect(choices.first()).toBeDisabled()
+    if (i === 0) {
+      await page.screenshot({ path: `output/playwright/words-quiz-${info.project.name}.png`, fullPage: true })
+      await fits(page)
+    }
+    await button(page, i === 4 ? '查看结果' : '下一题').click()
+  }
+  await expect(page.locator('.word-suggestion h3')).toContainText('进阶')
+  await button(page, '学习下一组').click()
+  await expect(page.locator('.word-face h2')).toHaveText('reserve')
+})
+
+test('摸底后再启用 Agent，推荐保持测出的水平，不提交个人数据', async ({ page, isMobile }) => {
+  await page.setViewportSize({ width: isMobile ? 320 : 1040, height: 740 })
+  await page.route('**' + api, route => route.fulfill({ json: { source: 'agent', plans } }))
+  await page.goto(path)
+  if (isMobile) await page.locator('.word-collapse').click()
+  await button(page, '考试阅读').click()
+  await fits(page)
+  await button(page, '6 题摸底').press('Enter')
+  for (let i = 0; i < 6; i++) {
+    const prompt = await page.locator('.word-question h2').innerText()
+    const options = await page.locator('.word-options button').evaluateAll(buttons =>
+      buttons.map(button => button.lastChild!.textContent))
+    const word = Object.values(bank).flat().find(w => w.term === prompt || (w.meaning === prompt && options.includes(w.term)))!
+    if (i < 4) await page.locator('.word-options button').filter({ hasText: i % 2 ? word.term : word.meaning }).click()
+    else await button(page, '不认识，查看答案').click()
+    await button(page, i === 5 ? '查看结果' : '下一题').click()
+  }
+  await expect(page.locator('.word-suggestion h3')).toHaveText('考试阅读 · 进阶')
+  await button(page, 'Agent 推荐').click()
+  await expect(page.locator('.word-suggestion h2')).toHaveText('Agent 推荐')
+  await fits(page)
+  const first = await page.locator('.word-suggestion span b').first().innerText()
+  expect(bank['study-2'].map(word => word.term)).toContain(first)
+  await button(page, '学习下一组').click()
+  await expect(page.locator('.word-face h2')).toHaveText(first)
+  await fits(page)
+})
+
+test('跨组复习、词库双语筛选、填空与键盘选项', async ({ page, isMobile }, info) => {
+  if (isMobile) await page.setViewportSize({ width: 320, height: 720 })
+  await page.goto(path)
+  await button(page, '需复习').click()
+  await button(page, '下一个单词').press('ArrowRight')
+  await expect(page.locator('.word-face h2')).toHaveText('arrive')
+  if (isMobile) await page.locator('.word-collapse').click()
+  await button(page, '日常口语').click()
+  if (isMobile) await button(page, '回到词卡').click()
+  await page.locator('.word-weak').click()
+  const library = page.getByRole('dialog')
+  await expect(library.locator('.word-rows button')).toHaveCount(1)
+  await expect(library.locator('.word-rows')).toContainText('journey')
+  await library.getByLabel('筛选状态').selectOption('')
+  await expect(library.locator('.word-found')).toContainText('找到 5000 词')
+  await expect(library.locator('.word-rows button')).toHaveCount(50)
+  await page.screenshot({ path: `output/playwright/words-library-${info.project.name}.png`, scale: 'css' })
+  expect(await library.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
+  const search = library.getByRole('searchbox')
+  await search.fill('JOURNEY')
+  await library.locator('.word-rows button').first().click()
+  await search.fill('旅程')
+  await expect(library.locator('.word-rows button').filter({ hasText: 'journey' })).toHaveAttribute('aria-pressed', 'true')
+  await button(page, '学习已选 1 词').click()
+  await page.getByLabel('测验题型').selectOption('cloze')
+  await button(page, '开始测验').click()
+  await expect(page.locator('.word-cloze')).toHaveText('How was your ____ home?')
+  const choice = page.locator('.word-options button').filter({ hasText: 'journey' })
+  const key = await choice.locator('span').innerText()
+  await page.keyboard.press(key.toLowerCase())
+  await expect(page.getByRole('status')).toContainText('答对了')
+  await button(page, '查看结果').click()
+  await button(page, '返回词卡').click()
+  await page.locator('.word-weak').click()
+  await expect(library.getByText(/暂无待复习词/)).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(library).toHaveCount(0)
+  await fits(page)
+})
+
+test('按需加载三条本地音轨，听写可重播，提示后答对仍需复习', async ({ page }, info) => {
+  const audio: string[] = []
+  page.on('request', request => {
+    if (request.url().endsWith('.mp3')) audio.push(new URL(request.url()).pathname)
+  })
+  await page.goto(path)
+  await expect(page.locator('.word-face h2')).toHaveText('journey')
+  expect(audio).toEqual([])
+  for (const label of ['朗读 journey', '慢读', '朗读例句']) {
+    const play = button(page, label)
+    await play.click()
+    await expect(play).toHaveAttribute('aria-pressed', 'true')
+    await expect(play).toHaveAttribute('aria-pressed', 'false', { timeout: 10000 })
+    await expect(page.getByRole('alert')).toHaveCount(0)
+  }
+  await page.getByLabel('测验题型').selectOption('listening')
+  await button(page, '开始测验').click()
+  await button(page, '重播发音').click()
+  await expect(page.locator('.word-question h2')).toHaveCount(0)
+  await button(page, '提示首字母').click()
+  const clue = await page.locator('.word-hint').innerText()
+  const term = bank['travel-1'].slice(0, 5).find(word => clue.includes('首字母 ' + word.term[0]))!.term
+  await page.getByLabel('拼写单词').fill(term)
+  await button(page, '提交').click()
+  await expect(page.getByRole('status')).toContainText('提示后答对')
+  await button(page, '下一题').click()
+  await aboveFold(page, '.word-listen')
+  await aboveFold(page, '.word-question input')
+  await page.getByLabel('拼写单词').fill('WRONG')
+  await button(page, '提交').click()
+  await expect(page.locator('.word-diff del')).toHaveText('WRONG')
+  await expect(page.locator('.word-diff ins')).not.toBeEmpty()
+  await page.screenshot({ path: `output/playwright/words-listening-${info.project.name}.png`, scale: 'css' })
+  await fits(page)
+  await button(page, '返回词卡').click()
+  await expect(page.locator('.word-weak')).toContainText('2')
+  expect(audio).toEqual(['terms', 'slow', 'examples'].map(track => '/vocabulary/' + track + '-v1.mp3'))
+})
+
+test('本轮进度可跳题、逐题保留草稿和提示、回看已判分的题并补齐漏题', async ({ page, isMobile }, info) => {
+  if (isMobile) await page.setViewportSize({ width: 320, height: 720 })
+  await page.goto(path)
+  await page.getByLabel('测验题型').selectOption('spelling')
+  await button(page, '开始测验').click()
+  const item = (n: number) => page.locator('.word-score button').nth(n - 1)
+  const input = page.getByLabel('拼写单词')
+  const prompt = page.locator('.word-question h2')
+  const currentWord = async () => {
+    const meaning = await prompt.innerText()
+    return bank['travel-1'].find(word => word.meaning === meaning)!.term
+  }
+  const first = await currentWord()
+  await input.fill(first.slice(0, 2))
+  await button(page, '提示首字母').click()
+  await item(5).press('Enter')
+  await expect(input).toHaveValue('')
+  await expect(input).toBeFocused()
+  await expect(page.locator('.word-hint')).toHaveCount(0)
+  await expect(item(1)).toHaveAccessibleName(/未提交，已用提示/)
+  await expect(item(5)).toHaveAttribute('aria-current', 'step')
+  await input.fill(await currentWord())
+  await input.press('Enter')
+  await expect(button(page, '查看结果')).toHaveCount(0)
+  await button(page, '下一题').click()
+  await expect(item(1)).toHaveAttribute('aria-current', 'step')
+  await expect(input).toHaveValue(first.slice(0, 2))
+  await expect(page.locator('.word-hint')).toBeVisible()
+  await input.fill(first)
+  await input.press('Enter')
+  await expect(page.getByRole('status')).toContainText('提示后答对')
+  await item(5).click()
+  await expect(input).toHaveJSProperty('readOnly', true)
+  await input.press('Enter')
+  await expect(page.locator('.word-counts b')).toHaveText(['1', '1', '3'])
+  await item(3).press('Space')
+  await input.fill('draft')
+  await button(page, '切换到明亮主题').click()
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await page.screenshot({ path: 'output/playwright/words-jump-' + info.project.name + '.png', fullPage: true, scale: 'css' })
+  await fits(page)
+  for (const n of [3, 4, 2]) {
+    await expect(item(n)).toHaveAttribute('aria-current', 'step')
+    await input.fill(await currentWord())
+    await input.press('Enter')
+    if (n !== 2) await button(page, '下一题').click()
+  }
+  await expect(page.locator('.word-counts b')).toHaveText(['4', '1', '0'])
+  await item(1).click()
+  await button(page, '查看结果').click()
+  await expect(page.locator('.word-summary')).toContainText('独立答对 4 / 5 题')
+  await expect(page.locator('.word-result summary b')).toHaveText(first)
+})
+
+test('本轮进度可在十题间自由切换，已选答案与解析保持不变', async ({ page, isMobile }) => {
+  await page.goto(path)
+  if (isMobile) await page.locator('.word-collapse').click()
+  await button(page, '10 词').click()
+  await button(page, '开始测验').click()
+  const buttons = page.locator('.word-score button')
+  await expect(buttons).toHaveCount(10)
+  await buttons.last().click()
+  await expect(page.locator('.word-quiz .word-bar')).toContainText('第 10 / 10 题')
+  await page.keyboard.press('b')
+  const feedback = page.locator('.word-response [role=status]')
+  const text = await feedback.innerText()
+  await buttons.first().press('Enter')
+  await expect(page.locator('.word-options button:enabled')).toHaveCount(4)
+  await buttons.last().press('Space')
+  await expect(page.locator('.word-options button:disabled')).toHaveCount(4)
+  expect(await feedback.innerText()).toBe(text)
+  await expect(page.locator('.word-counts b').last()).toHaveText('9')
+  await button(page, '下一题').click()
+  await expect(buttons.first()).toHaveAttribute('aria-current', 'step')
+  await fits(page)
+})
+
+test('Agent 单组异常不影响其他组，订正错词不推翻降档建议', async ({ page, isMobile }) => {
+  let calls = 0
+  await page.route('**' + api, route => {
+    calls++
+    return route.fulfill({ json: { source: 'mixed', plans: { ...plans, 'travel-1': { words: ['invalid'], tip: '非法词表' } } } })
+  })
+  await page.goto(path)
+  if (isMobile) await page.locator('.word-collapse').click()
+  await button(page, 'Agent 推荐').click()
+  await expect(page.getByRole('status')).toContainText('沿用本地选词')
+  await expect(page.locator('.word-face h2')).toHaveText('journey')
+  await button(page, '进阶').click()
+  await expect(page.locator('.word-face h2')).toHaveText('scenery')
+  await expect(page.getByRole('status')).toContainText('试着模拟一次对话')
+  if (isMobile) await button(page, '回到词卡').click()
+  await button(page, '开始测验').click()
+  for (let i = 0; i < 5; i++) {
+    await button(page, '不认识，查看答案').click()
+    await button(page, i === 4 ? '查看结果' : '下一题').click()
+  }
+  await expect(page.locator('.word-suggestion h3')).toHaveText('旅行出行 · 基础')
+  await button(page, '只测错词').click()
+  for (let i = 0; i < 5; i++) {
+    const title = await page.locator('.word-question h2').innerText()
+    const word = bank['travel-2'].find(word => word.term === title || word.meaning === title)!
+    await page.locator('.word-options button').filter({ hasText: i % 2 ? word.term : word.meaning }).click()
+    await button(page, i === 4 ? '查看结果' : '下一题').click()
+  }
+  await expect(page.locator('.word-percent')).toHaveText('100%')
+  await expect(page.locator('.word-suggestion h3')).toHaveText('旅行出行 · 基础')
+  expect(calls).toBe(1)
+})
+
+test('音频加载失败能重试，取消选词后不会替换正在学的词卡', async ({ page, isMobile }) => {
+  await page.goto(path)
+  await page.route('**/vocabulary/terms-v1.mp3', route => route.abort(), { times: 1 })
+  await button(page, '朗读 journey').click()
+  await expect(page.getByRole('alert')).toContainText('请重试')
+  await button(page, '朗读 journey').click()
+  await expect(page.getByRole('alert')).toHaveCount(0)
+  await expect(button(page, '朗读 journey')).toHaveAttribute('aria-pressed', 'false')
+  let release!: () => void
+  const wait = new Promise<void>(resolve => { release = resolve })
+  await page.route('**' + api, async route => {
+    await wait
+    await route.fulfill({ json: { source: 'agent', plans } })
+  })
+  if (isMobile) await page.locator('.word-collapse').click()
+  const started = page.waitForRequest('**' + api)
+  await button(page, 'Agent 推荐').click()
+  await started
+  await button(page, '取消推荐').click()
+  release()
+  await button(page, '下一个单词').click()
+  await expect(page.locator('.word-face h2')).toHaveText('ticket')
+  await expect(button(page, 'Agent 推荐')).toBeVisible()
+})
+
+test('混练会按题切换操作和音频，错选可辨析，报告可直达专项练习', async ({ page, isMobile }, info) => {
+  // 固定抽题顺序，覆盖“骑马”与“马”这类释义后缀相同的选项。
+  await page.addInitScript(() => { Math.random = () => 0.17613 })
+  if (isMobile) await page.setViewportSize({ width: 320, height: 720 })
+  await page.goto(path)
+  await page.getByLabel('测验题型').selectOption('mixed')
+  await expect(page.locator('.word-mix-hint')).toBeVisible()
+  await button(page, '开始测验').click()
+  const pool = bank['travel-1']
+  const prompt = page.locator('.word-question h2')
+  const options = page.locator('.word-options button')
+  const first = await prompt.innerText().then(title => pool.find(w => w.term === title)!)
+  const wrong = options.filter({ hasNotText: first.meaning }).first()
+  const meaningChosen = (await wrong.innerText()).replace(/^[A-D]\s*/, '').trim()
+  const confusion = pool.find(word => word.meaning === meaningChosen)!
+  await wrong.click()
+  await expect(page.locator('.word-confusion')).toContainText(confusion.example)
+  await expect(page.locator('.word-confusion')).toContainText(confusion.translation)
+  await button(page, '下一题').click()
+  const cloze = await prompt.innerText()
+  const second = pool.find(word => word.example.replace(word.term, '____') === cloze)!
+  await options.filter({ hasText: second.term }).click()
+  await expect(page.getByRole('status')).toContainText('答对了')
+  await button(page, '下一题').click()
+  await expect(page.getByLabel('拼写单词')).toBeFocused()
+  const title = await prompt.innerText()
+  await page.getByLabel('拼写单词').fill(pool.find(word => word.meaning === title)!.term)
+  const mp3 = page.waitForRequest('**/vocabulary/terms-v1.mp3')
+  await page.keyboard.press('Enter')
+  await button(page, '下一题').click()
+  await mp3
+  await expect(page.getByLabel('拼写单词')).toHaveValue('')
+  await expect(button(page, '重播发音')).toBeVisible()
+  await button(page, '不认识，查看答案').click()
+  await button(page, '下一题').click()
+  const meaning = await prompt.innerText()
+  await options.filter({ hasText: pool.find(word => word.meaning === meaning)!.term }).click()
+  await button(page, '查看结果').click()
+  await expect(page.locator('.word-percent')).toHaveText('60%')
+  await expect(page.locator('.word-skills > div')).toHaveText(['词义1 / 2', '语境1 / 1', '拼写1 / 1', '听写0 / 1'])
+  await expect(page.locator('.word-report')).toContainText('听写还有 1 词可练')
+  await fits(page)
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await page.screenshot({ path: `output/playwright/words-report-${info.project.name}.png`, fullPage: true, scale: 'css' })
+  await button(page, '练听写 1 词').click()
+  await expect(page.locator('.word-quiz .word-bar')).toContainText('专项练习 · 第 1 / 1 题')
+  await expect(button(page, '重播发音')).toBeVisible()
+  await button(page, '返回词卡').click()
+  await page.locator('.word-report summary').press('Enter')
+  await expect(page.locator('.word-report summary')).toBeFocused()
+  await expect(button(page, '练听写 1 词')).toBeVisible()
+  await fits(page)
+  await page.reload()
+  await expect(page.locator('.word-face h2')).toBeVisible()
+  await expect(page.locator('.word-report')).toHaveCount(0)
+})
+
+test('整组重测答对不改变首测建议，混练回到订正词的薄弱题型', async ({ page, isMobile }) => {
+  await page.goto(path)
+  if (isMobile) await page.locator('.word-collapse').click()
+  await button(page, '进阶').click()
+  if (isMobile) await button(page, '回到词卡').click()
+  await page.getByLabel('测验题型').selectOption('spelling')
+  await button(page, '开始测验').click()
+  for (let round = 0; round < 2; round++) {
+    for (let i = 0; i < 5; i++) {
+      if (!round) await button(page, '不认识，查看答案').click()
+      else {
+        const title = await page.locator('.word-question h2').innerText()
+        await page.getByLabel('拼写单词').fill(bank['travel-2'].find(word => word.meaning === title)!.term)
+        await page.keyboard.press('Enter')
+      }
+      await button(page, i === 4 ? '查看结果' : '下一题').click()
+    }
+    await expect(page.locator('.word-suggestion h3')).toContainText('基础')
+    await expect(page.locator('.word-percent')).toHaveText(round ? '100%' : '0%')
+    if (!round) await button(page, '再测一次').click()
+  }
+  await expect(button(page, '练拼写 2 词')).toBeVisible()
+  await button(page, '返回词卡').click()
+  await expect(page.locator('.word-focus')).toContainText('隔组复测 · 拼写')
+  await page.getByLabel('测验题型').selectOption('mixed')
+  await button(page, '开始测验').click()
+  await expect(page.locator('.word-question')).toContainText('根据释义拼写单词')
+})
+
+test('听写加载失败，按显示的释义答对仍计入复习', async ({ page }) => {
+  await page.route('**/vocabulary/terms-v1.mp3', route => route.abort(), { times: 1 })
+  await page.goto(path)
+  await page.getByLabel('测验题型').selectOption('listening')
+  await button(page, '开始测验').click()
+  const notice = await page.getByRole('alert').innerText()
+  const word = bank['travel-1'].find(item => notice.includes('「' + item.meaning + '」'))!
+  const buttons = page.locator('.word-score button')
+  const sound = page.waitForResponse(res => res.url().endsWith('/terms-v1.mp3') && res.ok())
+  await buttons.nth(1).click()
+  await sound
+  await expect(page.getByRole('alert')).toHaveCount(0)
+  await buttons.first().click()
+  await expect(page.getByRole('alert')).toHaveText(notice)
+  await page.getByLabel('拼写单词').fill(word.term)
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('status')).toContainText('提示后答对')
+  await button(page, '返回词卡').click()
+  await page.getByLabel('测验题型').selectOption('choice')
+  await button(page, '开始测验').click()
+  for (let i = 0; i < 5; i++) {
+    const title = await page.locator('.word-question h2').innerText()
+    const current = bank['travel-1'].find(item => item.meaning === title || item.term === title)!
+    await page.locator('.word-options button').filter({ hasText: i % 2 ? current.term : current.meaning }).click()
+    await button(page, i === 4 ? '查看结果' : '下一题').click()
+  }
+  await expect(button(page, '练听写 1 词')).toBeVisible()
+  await button(page, '返回词卡').click()
+  await button(page, '切换到智能混练').click()
+  await expect(page.getByLabel('测验题型')).toHaveValue('mixed')
+  await page.locator('.word-weak').click()
+  await expect(page.locator('.word-rows button')).toHaveCount(1)
+  await expect(page.locator('.word-rows')).toContainText(word.term)
+  await expect(page.locator('.word-rows')).toContainText('待复习 · 听写')
+})
+
+test('5000 词库分页、难度筛选、跨页保留勾选和扩展音频', async ({ page, isMobile }, info) => {
+  if (isMobile) await page.setViewportSize({ width: 320, height: 640 })
+  const files: string[] = []
+  page.on('request', request => {
+    if (request.url().includes('/vocabulary/packs/')) files.push(new URL(request.url()).pathname)
+  })
+  await page.goto(path)
+  await button(page, '浏览词库').click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByRole('heading')).toContainText('5000')
+  const pager = dialog.getByLabel('词库页码')
+  await expect(pager.locator('option')).toHaveCount(100)
+  await button(page, '下一页').press('Enter')
+  await expect(pager).toHaveValue('1')
+  await pager.selectOption('99')
+  await expect(button(page, '下一页')).toBeDisabled()
+  const last = dialog.locator('.word-rows button').last()
+  const finalTerm = await last.locator('strong').innerText()
+  await last.click()
+  await dialog.getByLabel('筛选难度').selectOption('1')
+  await expect(pager).toHaveValue('0')
+  await dialog.getByLabel('筛选目标').selectOption('daily')
+  await expect(dialog.locator('.word-rows button').first()).toContainText('日常口语 · 基础')
+  await dialog.getByRole('searchbox').fill('APPLE')
+  const apple = dialog.locator('.word-rows button').first()
+  await expect(apple.locator('strong')).toHaveText('apple')
+  await apple.click()
+  await expect(dialog.getByText(/清空已选/)).toContainText('2')
+  await expect(dialog.getByRole('link', { name: '词库来源' })).toHaveAttribute('href', '/vocabulary/sources.txt')
+  expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
+  await page.screenshot({ path: `output/playwright/words-5000-${info.project.name}.png`, scale: 'css' })
+  await button(page, '学习已选 2 词').click()
+  await expect(page.locator('.word-face h2')).toHaveText(finalTerm)
+  await button(page, '下一个单词').click()
+  await expect(page.locator('.word-face h2')).toHaveText('apple')
+  await expect(page.locator('.word-meaning')).toContainText('苹果')
+  expect(files).toEqual([])
+  for (const label of ['朗读 apple', '慢读', '朗读例句', '朗读 apple']) {
+    const play = button(page, label)
+    await play.click()
+    await expect(play).toHaveAttribute('aria-pressed', 'true')
+    await expect(play).toHaveAttribute('aria-pressed', 'false', { timeout: 13000 })
+    await expect(page.getByRole('alert')).toHaveCount(0)
+  }
+  expect(files).toHaveLength(3)
+  for (const file of files) expect(file).toMatch(/^\/vocabulary\/packs\/\d+-(terms|examples|slow)\.mp3$/)
+  await page.getByLabel('测验题型').selectOption('cloze')
+  await button(page, '开始测验').click()
+  for (const i of [0, 1]) {
+    const sentence = await page.locator('.word-cloze').innerText()
+    const answer = sentence.includes('pie') ? 'apple' : finalTerm
+    await page.locator('.word-options button').filter({ hasText: answer }).click()
+    await expect(page.getByRole('status')).toContainText('答对了')
+    await button(page, i ? '查看结果' : '下一题').click()
+  }
+  await expect(page.locator('.word-percent')).toHaveText('100%')
+  await fits(page)
+})
+
+if (process.env.E2E_API === '1') {
+  test('前后端离线词表一致', async ({ request }) => {
+    const data = await (await request.get(api)).json()
+    expect(data.source).toBe('builtin')
+    expect(Object.fromEntries(Object.entries(bank).map(([id, pool]) => [id, pool.map(w => w.term)])))
+      .toEqual(Object.fromEntries(Object.entries(data.plans as typeof plans).map(([id, plan]) => [id, plan.words])))
+  })
+}

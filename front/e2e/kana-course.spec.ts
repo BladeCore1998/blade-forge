@@ -1,0 +1,201 @@
+import { expect, test, type Page } from '@playwright/test'
+import { kana, maskedWord, rowOf } from '../src/lib/kana'
+
+const path = '/tools/kana'
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
+
+async function fits(page: Page) {
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth &&
+    [...document.querySelectorAll('.kana-panel, .kana-deck, .kana-pages')].every(el => el.scrollWidth <= el.clientWidth)
+  )).toBe(true)
+}
+
+test('遮住读音后可以静默回想，揭晓才读，下一音会再次隐藏', async ({ page }) => {
+  const requests: string[] = []
+  page.on('request', req => { if (req.url().endsWith('.mp3')) requests.push(req.url()) })
+  await page.goto(path)
+  await button(page, '遮住读音').press('Enter')
+  await button(page, '下一音').click()
+  await expect(page.locator('.kana-pair')).toContainText('い')
+  await expect(page.locator('.kana-sound, .kana-example, .kana-lesson')).toHaveCount(0)
+  await expect(page.locator('.kana-grid small')).toHaveText(['拨音'])
+  expect(requests).toHaveLength(0)
+  await button(page, '揭晓读音').press('Space')
+  await expect(page.locator('.kana-sound')).toContainText('i')
+  await expect(page.locator('.kana-example')).toContainText('いぬ')
+  await expect(page.locator('.kana-cache')).toContainText('已缓存')
+  await button(page, '下一音').click()
+  await expect(button(page, '揭晓读音')).toBeVisible()
+  await button(page, '退出回想').click()
+  await expect(page.locator('.kana-example')).toContainText('うみ')
+  await fits(page)
+})
+
+test('自选多行和默写草稿可中断，查字形不会改变测验脚本，刷新后清空', async ({ page, isMobile }, info) => {
+  await page.goto(path)
+  await button(page, '随堂测验').click()
+  await page.getByRole('button', { name: /默写读音/ }).click()
+  const scope = page.getByLabel('出题范围')
+  await scope.selectOption('rows')
+  const rows = page.locator('.kana-pick button')
+  await rows.first().click()
+  await expect(button(page, '开始测验')).toBeDisabled()
+  await rows.nth(7).click()
+  await rows.nth(9).click()
+  await expect(page.getByRole('option', { name: /自选行/ })).toContainText('6 题')
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
+  await page.screenshot({ path: 'output/playwright/kana-rows-' + info.project.name + '.png', fullPage: true, scale: 'css' })
+  await button(page, '开始测验').click()
+  const input = page.getByLabel('罗马字答案')
+  const prompt = page.locator('.kana-prompt b')
+  const letter = await prompt.innerText()
+  const answer = kana.find(k => k.hira === letter)!
+  expect([7, 9]).toContain(answer.group)
+  await input.fill(answer.romaji)
+  await button(page, '假名学习').click()
+  await button(page, '片假名').click()
+  await button(page, '随堂测验').click()
+  await expect(input).toHaveValue(answer.romaji)
+  await expect(input).toBeFocused()
+  await expect(prompt).toHaveText(letter)
+  await input.press('Enter')
+  await expect(page.locator('.kana-answer')).toContainText('答对了')
+  await button(page, '分行速记').click()
+  await button(page, '随堂测验').click()
+  await expect(button(page, '下一题')).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(prompt).toHaveText(/[やゆよわをん]/)
+  await button(page, '重新选题').click()
+  await expect(scope).toHaveValue('rows')
+  if (isMobile) await page.setViewportSize({ width: 320, height: 640 })
+  await fits(page)
+  await page.reload()
+  await button(page, '随堂测验').click()
+  await expect(scope).toHaveValue('focus')
+})
+
+test('跟读、认字、配对、错音复练、下一行，答错不计入首次正确率', async ({ page, isMobile }, info) => {
+  const requests: string[] = []
+  page.on('request', req => { if (req.url().includes('/api/')) requests.push(req.url()) })
+  await page.goto(path)
+  await button(page, '分行速记').click()
+  await expect(page.locator('.kana-deck button')).toHaveCount(5)
+  await fits(page)
+  await page.screenshot({ path: 'output/playwright/kana-course-' + info.project.name + '.png', fullPage: true, scale: 'css' })
+  await page.locator('.kana-deck button').nth(2).click()
+  await expect(page.locator('.kana-example')).toContainText('うみ')
+  await button(page, '切换到明亮主题').click()
+  if (isMobile) await page.getByLabel('选择练习行').selectOption('9')
+  else await page.locator('.kana-path button').last().click()
+  await page.getByLabel('第二轮题型').selectOption('pair')
+  await expect(page.locator('.kana-deck button')).toHaveCount(3)
+  await button(page, '整行跟读').click()
+  await expect(button(page, '停止跟读')).toBeVisible()
+  await button(page, '停止跟读').click()
+  if (isMobile) await page.setViewportSize({ width: 320, height: 700 })
+  await fits(page)
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
+  await page.screenshot({ path: 'output/playwright/kana-course-light-' + info.project.name + '.png', fullPage: true, scale: 'css' })
+  await button(page, '开始带练 · 6 题').click()
+  const prompt = page.locator('.kana-prompt b')
+  const wrong = await prompt.innerText()
+  const options = page.locator('.kana-choices button')
+  for (let i = 0; i < 7; i++) {
+    const letter = await prompt.innerText()
+    const item = rowOf(kana[45]).find(k => k.hira === letter)!
+    const correct = i >= 3 && i < 6 ? item.kata : item.romaji
+    if (i === 0) {
+      await button(page, '不记得，查看答案').click()
+      await expect(page.locator('.kana-answer')).toContainText('稍后再练')
+      await button(page, '笔顺练习').click()
+      await expect(page.locator('.kana-pad')).toHaveAttribute('aria-label', letter + ' 的描摹练习区')
+      await button(page, '分行速记').click()
+      await expect(page.locator('.kana-answer')).toContainText('正确答案')
+    } else {
+      if (i === 6) {
+        expect(letter).toBe(wrong)
+        await expect(page.locator('.kana-test h2')).toContainText('错音复练')
+        await fits(page)
+      }
+      const key = (await options.allTextContents()).indexOf(correct) + 1
+      await page.keyboard.press(String(key))
+      await expect(page.locator('.kana-answer')).toContainText('答对了')
+    }
+    await page.keyboard.press('Enter')
+  }
+  const score = page.locator('.kana-score')
+  await expect(score).toContainText('首次答对 5 / 6 题')
+  await expect(score).toContainText('复练答对 1 / 1 题')
+  await expect(page.locator('.kana-progress')).toContainText('3 / 46')
+  await fits(page)
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
+  await page.screenshot({ path: 'output/playwright/kana-result-' + info.project.name + '.png', fullPage: true, scale: 'css' })
+  await button(page, '继续学 あ行').click()
+  await expect(page.locator('.kana-deck button')).toHaveCount(5)
+  await fits(page)
+  expect(requests).toEqual([])
+})
+
+test('带练听辨可重听，切到随堂测验再回来仍在原题', async ({ page }) => {
+  await page.goto(path)
+  await page.locator('.kana-grid button').nth(35).click()
+  await button(page, '分行速记').click()
+  await button(page, '开始带练 · 6 题').click()
+  for (let i = 0; i < 3; i++) {
+    const letter = await page.locator('.kana-prompt b').innerText()
+    await button(page, kana.find(k => k.hira === letter)!.romaji).click()
+    await button(page, '下一题').click()
+  }
+  await expect(button(page, '重听读音')).toBeVisible()
+  const options = page.locator('.kana-choices button')
+  const labels = await options.allTextContents()
+  await button(page, '随堂测验').click()
+  await button(page, '开始测验').click()
+  const question = await page.locator('.kana-prompt b').innerText()
+  await button(page, '分行速记').click()
+  await expect(page.locator('.kana-test h2')).toContainText('第 4 / 6 题')
+  await page.keyboard.press('r')
+  expect(await options.allTextContents()).toEqual(labels)
+  await options.first().click()
+  await expect(page.locator('.kana-answer')).toBeVisible()
+  await button(page, '随堂测验').click()
+  await expect(page.locator('.kana-prompt b')).toHaveText(question)
+})
+
+test('听例词补片假名，首次加载失败可重听，不用下载单音，批改后再展示完整拼法', async ({ page, isMobile }, info) => {
+  const tracks: string[] = []
+  page.on('request', req => { if (req.url().endsWith('.mp3')) tracks.push(new URL(req.url()).pathname) })
+  await page.route('**/kana/words-*.mp3', route => route.abort(), { times: 1 })
+  await page.goto(path)
+  await button(page, '随堂测验').click()
+  await page.getByRole('button', { name: /听词补字/ }).click()
+  await button(page, '片假名').click()
+  await page.getByLabel('出题范围').selectOption('rows')
+  const rows = page.locator('.kana-pick button')
+  await rows.first().click()
+  await rows.last().click()
+  await button(page, '开始测验').click()
+  const choices = page.locator('.kana-choices button')
+  await expect(page.locator('.kana-prompt')).toContainText('读音不可用')
+  await expect(choices.first()).toBeDisabled()
+  await button(page, '重听例词').click()
+  await expect(choices.first()).toBeEnabled()
+  await expect(page.locator('.kana-cache')).toContainText('例词已缓存')
+  if (isMobile) await page.setViewportSize({ width: 320, height: 640 })
+  const blank = page.locator('.kana-blank b')
+  for (let i = 0; i < 3; i++) {
+    const text = await blank.innerText()
+    const item = rowOf(kana[45]).find(k => maskedWord(k) === text)!
+    if (item.hira === 'を') {
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
+      await page.screenshot({ path: 'output/playwright/kana-word-' + info.project.name + '.png', fullPage: true, scale: 'css' })
+    }
+    await fits(page)
+    await button(page, item.kata).click()
+    await expect(blank).toHaveText(item.word)
+    await expect(page.locator('.kana-answer')).toContainText('答对了')
+    await page.keyboard.press('Enter')
+  }
+  await expect(page.locator('.kana-score')).toContainText('100%')
+  expect(tracks).toEqual(['/kana/words-v3.mp3', '/kana/words-v3.mp3'])
+})
