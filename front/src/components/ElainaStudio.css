@@ -1,0 +1,311 @@
+.studio.elaina {
+  --rim: color-mix(in srgb, var(--accent) 15%, var(--line));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(330px, 27vw, 382px);
+  grid-template-areas: "paper controls";
+  gap: 16px clamp(20px, 2vw, 30px);
+  align-items: start;
+}
+.studio.elaina .screen:not(.expanded) { grid-area: paper; align-self: start; border-radius: 12px; }
+.elaina .elaina-paper {
+  width: 100%; aspect-ratio: 5 / 3; position: relative; container-type: size;
+  display: grid; place-items: center; overflow: hidden; background: var(--editor);
+}
+.elaina .expanded .elaina-paper {
+  height: 100%; grid-template: minmax(0, 1fr) / minmax(0, 1fr); background: #04050c;
+}
+.elaina-matte {
+  position: absolute; inset: -15%; width: 130%; height: 130%; object-fit: cover;
+  opacity: .5; filter: blur(28px) saturate(.8); pointer-events: none;
+}
+.elaina .screen .elaina-paper canvas {
+  position: relative; height: auto; aspect-ratio: auto; outline-offset: -3px;
+  box-shadow: 0 8px 45px #13102344;
+}
+.elaina .screen .elaina-paper canvas:focus-visible { outline-color: var(--accent); }
+.elaina .transparent { background: repeating-conic-gradient(#424753 0 25%, #363a46 0 50%) 0 / 24px 24px; }
+:root[data-theme="light"] .elaina .transparent { background: repeating-conic-gradient(#c6cbd6 0 25%, #d7dde6 0 50%) 0 / 24px 24px; }
+.elaina .round { border-radius: 50%; }
+.elaina-loading {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  color: var(--label); background: color-mix(in srgb, var(--editor) 84%, transparent); font-size: 14px;
+}
+.elaina .elaina-loading button { width: auto; color: var(--accent); margin: 4px auto 0; padding-inline: 12px; }
+.elaina .elaina-drop {
+  pointer-events: none; color: var(--ink); border: 2px dashed var(--accent); margin: 10px; border-radius: 12px;
+}
+.elaina-lock {
+  position: absolute; aspect-ratio: 9 / 16; container-type: inline-size; pointer-events: none;
+  display: flex; flex-direction: column; align-items: center; color: white;
+  background: linear-gradient(#16183145, transparent 36%, transparent 88%, #16183152);
+}
+.elaina-lock span { margin-top: 16%; font: 600 22cqw/1 system-ui, sans-serif; letter-spacing: -.05em; text-shadow: 0 1px 2cqw #0d12324d; }
+.elaina-lock::after { content: ''; margin: auto 0 5%; width: 32%; height: 1.2cqw; background: #fffe; border-radius: 8px; }
+.elaina-export {
+  position: absolute; top: 12px; justify-self: center; pointer-events: none; padding: 7px 14px;
+  border-radius: 20px; color: #fff; background: #14111ee6; font-size: 13px;
+}
+
+/* 取景工具 */
+.elaina .toolbar { gap: 8px; }
+.elaina .toolbar .elaina-play, .elaina .elaina-switch, .elaina select.elaina-mode {
+  width: auto; height: 36px; padding: 0 10px; gap: 7px; white-space: nowrap;
+  font-size: 13px; border-radius: 7px;
+}
+.elaina .screen:not(.expanded) .elaina-play { color: var(--ink); }
+.elaina .expanded .elaina-play { height: 40px; }
+.elaina-tools {
+  display: flex; align-items: center; gap: 5px; margin-block: 12px 5px; grid-column: 1 / -1;
+}
+.elaina-tools > button:not(.elaina-switch) { width: 34px; height: 36px; }
+.elaina-tools > button[aria-pressed="true"], .elaina .elaina-switch {
+  color: var(--accent); background: color-mix(in srgb, var(--accent) 11%, transparent);
+}
+.elaina select.elaina-mode {
+  padding-inline: 6px; background: var(--surface-raised); color: var(--ink);
+  border: 1px solid var(--line); cursor: pointer;
+}
+.elaina select.elaina-mode:focus-visible { outline: 2px solid var(--accent); }
+.elaina .elaina-layers, .elaina-options {
+  display: flex; padding: 3px; gap: 2px; border-radius: 8px; background: var(--surface-raised);
+}
+.elaina .elaina-layers, .elaina select.elaina-mode { flex: 1; }
+.elaina .elaina-layers button, .elaina-options button { font-size: 13px; gap: 6px; width: auto; height: 30px; flex: 1; }
+.elaina .elaina-layers button[aria-pressed="true"], .elaina-options button[aria-pressed="true"] {
+  background: var(--panel); color: var(--accent); box-shadow: 0 1px 4px #0002;
+}
+.elaina .screen:not(.expanded) .save {
+  width: auto; height: 36px; padding: 0 14px; gap: 8px; border-radius: 7px; white-space: nowrap;
+  background: var(--accent); color: var(--surface); font-size: 13px; font-weight: 600;
+}
+.elaina .screen:not(.expanded) .save:hover:not(:disabled) { filter: brightness(1.1); }
+.elaina .screen:not(.expanded) .save span { display: inline; }
+.elaina .save svg { width: 16px; }
+
+/* 一键搭配 */
+.elaina-journeys, .elaina-choices { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 9px; }
+.elaina .elaina-gallery {
+  display: grid; grid-template-rows: auto 1fr; grid-template-columns: 1fr;
+  align-self: stretch; gap: 14px; padding: 14px 16px 17px;
+}
+.elaina .elaina-gallery h2 { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: .04em; }
+.elaina .panel-head .elaina-adjust { color: var(--accent); }
+.elaina .elaina-gallery .panel-head { border: 0; padding: 0; }
+.elaina-gallery .voyage-recorder:not([data-recording]), .elaina-gallery .panel-head:has([data-recording]) h2 { display: none; }
+.elaina .elaina-gallery .panel-head:has([data-recording]) .elaina-adjust { margin-left: 0; }
+.elaina .elaina-gallery .elaina-adjust {
+  padding-inline: 12px; border-radius: 8px; background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+.elaina .elaina-editor .elaina-adjust { margin-left: 0; }
+.elaina-journeys { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(3, 1fr); gap: 12px; }
+.elaina-journeys img.elaina-flight-thumb { object-position: 68% 23%; }
+.elaina-journeys button, .elaina-choices button {
+  width: 100%; overflow: hidden; position: relative; isolation: isolate;
+  border: 1px solid var(--line); border-radius: 9px; background: var(--surface-raised);
+}
+.elaina-journeys button { height: 100%; min-height: 80px; }
+.elaina-journeys img, .elaina-choices img {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 23% center; pointer-events: none;
+}
+.elaina-journeys img + img { inset: auto auto -4% 58%; width: auto; height: 106%; }
+.elaina-journeys span {
+  position: absolute; inset: auto 0 0; color: white; font-size: 14px; text-align: left; font-weight: 600;
+  padding: 34px 0 11px 12px; background: linear-gradient(transparent, #100d23cf); text-shadow: 0 1px 4px #000a;
+}
+.elaina :is(.elaina-choices,.elaina-journeys) button[aria-pressed="true"] { outline: 2px solid var(--accent); outline-offset: 1px; }
+.elaina :is(.elaina-choices,.elaina-journeys) button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.elaina :is(.elaina-choices,.elaina-journeys) button:hover { border-color: var(--accent); filter: brightness(1.09); }
+
+/* 图层和画幅 */
+.elaina aside {
+  grid-area: controls; align-self: start; width: 100%; padding: 12px 20px 15px; min-width: 0;
+  border: 1px solid var(--line); border-radius: 12px; background: var(--panel);
+}
+.elaina .panel-head { padding-bottom: 8px; font-weight: 600; }
+.elaina .panel-head button { width: auto; height: 34px; padding: 0 7px; gap: 6px; font-size: 13px; font-weight: 400; }
+.elaina .panel-head button svg { width: 15px; }
+.elaina .voyage-recorder { position: relative; margin-left: auto; }
+.elaina .voyage-recorder button { margin-right: 5px; color: var(--accent); white-space: nowrap; }
+.elaina .voyage-recorder + button { margin-left: 0; }
+.voyage-recorder [role="alert"] {
+  position: absolute; right: 0; top: 100%; padding: 8px; z-index: 1; background: var(--panel);
+  border: 1px solid var(--line); border-radius: 6px; font-size: 12px; width: 165px;
+}
+.elaina-row {
+  display: flex; align-items: center; gap: 10px; margin: 13px 0 10px; min-height: 20px;
+  font-size: 14px; color: var(--label);
+}
+.elaina-row > span { font-size: 12px; color: var(--accent); }
+.elaina .parts-open {
+  margin: -4px -4px -4px auto; width: auto; padding-inline: 5px; gap: 5px;
+  height: 29px; color: var(--accent); font-size: 12px; white-space: nowrap;
+}
+.elaina .parts-open svg { width: 15px; }
+.elaina .elaina-row label { display: flex; margin: 0 0 0 auto; min-height: 0; gap: 6px; font-size: 12px; color: var(--control); cursor: pointer; }
+.elaina .elaina-row input { width: 14px; height: 14px; }
+.elaina .elaina-row output { color: var(--muted); font-size: 12px; margin-left: auto; }
+.elaina-portraits .elaina-choices button {
+  height: auto; aspect-ratio: .84; background: linear-gradient(145deg, var(--tint), #f4dcd4);
+}
+.elaina-portraits img { inset: 48% auto auto 50%; width: auto; height: 180%; }
+.elaina-iris {
+  display: flex; align-items: center; gap: 4px; margin-top: 9px; min-height: 30px;
+  color: var(--label); font-size: 13px; white-space: nowrap;
+}
+.elaina-iris > span { margin-left: auto; font-size: 12px; color: var(--muted); }
+.elaina .elaina-iris button {
+  width: auto; height: 30px; gap: 5px; padding: 0 8px; border-radius: 7px;
+  color: var(--control); font-size: 12px;
+}
+.elaina-iris button:first-of-type { margin-left: auto; }
+.elaina .elaina-iris button[aria-pressed=true] {
+  color: var(--ink); background: color-mix(in srgb, #9864da 16%, transparent);
+  box-shadow: inset 0 0 0 1px #9968d785;
+}
+.elaina-iris i {
+  width: 12px; height: 12px; border-radius: 50%;
+  background-image: radial-gradient(circle at 67% 26%, #fff 8%, transparent 15%),
+    radial-gradient(circle at 50% 46%, #2f203f 18%, transparent 30%), linear-gradient(#2c144966, #fff2);
+}
+.elaina .elaina-choices svg {
+  position: absolute; bottom: 3px; right: 3px; color: var(--surface); background: var(--accent);
+  width: 16px; height: 16px; padding: 2px; border-radius: 50%;
+}
+.elaina-scenes button { height: 51px; }
+.elaina-scenes .elaina-choices { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 7px; }
+.elaina-choices .elaina-import {
+  border: 1px dashed var(--control-border); background: transparent; color: var(--muted);
+  flex-direction: column; font-size: 11px; gap: 2px;
+}
+.elaina .elaina-import svg { position: static; background: none; color: var(--accent); padding: 0; }
+.elaina-photo-actions { margin-top: 7px; display: flex; align-items: center; font-size: 12px; color: var(--muted); }
+.elaina-photo-actions button { width: auto; padding-inline: 7px; font-size: 12px; height: 30px; white-space: nowrap; }
+.elaina-photo-actions button:first-child { margin-left: auto; color: var(--accent); }
+.elaina-photo-actions button svg { width: 15px; }
+.elaina-formats .elaina-options button { height: 33px; white-space: nowrap; }
+.elaina-formats button:last-child { flex: 1.28; }
+.elaina-formats button i { height: 13px; border: 1.5px solid currentColor; border-radius: 2px; }
+.elaina .elaina-formats button svg { width: 16px; }
+.elaina-note { display: grid; grid-template-columns: 1.2fr 1fr; column-gap: 10px; }
+.elaina-note label { margin: 9px 0 0; display: flex; font-size: 12px; gap: 6px; min-width: 0; white-space: nowrap; }
+.elaina-note label:first-child { grid-column: 1 / -1; }
+.elaina-note input {
+  min-width: 0; cursor: text; font-size: 13px; padding: 0 9px; border-radius: 6px; height: 36px;
+  color: var(--ink); border: 1px solid var(--control-border); background: var(--editor);
+}
+.elaina-note input::placeholder { color: var(--muted); }
+
+/* 画面调整 */
+.elaina-formats { margin-bottom: 14px; }
+.elaina-sliders label {
+  grid-template-columns: auto minmax(0, 1fr) 41px; min-height: 38px; margin-top: 0; gap: 14px;
+}
+.elaina-sliders input {
+  grid-column: 2; grid-row: 1; appearance: none;
+  background: linear-gradient(to right, var(--accent) var(--progress), var(--control-border) var(--progress)) center / 100% 4px no-repeat;
+}
+.elaina-sliders input::-webkit-slider-thumb {
+  appearance: none; width: 14px; height: 14px; border: 2px solid var(--panel); border-radius: 50%;
+  background: var(--accent); box-shadow: 0 0 0 1px var(--accent);
+}
+.elaina-sliders input::-moz-range-thumb { background: var(--accent); border-color: var(--surface); }
+.elaina-sliders output { text-align: right; font-size: 13px; }
+.elaina-sliders label:has(:disabled) { opacity: .48; }
+.elaina-sliders input:disabled { cursor: default; }
+.elaina-tip { margin: 0 0 5px; font-size: 12px; color: var(--muted); grid-column: 1 / -1; }
+.elaina-traveler { grid-column: 1 / -1; padding-block: 3px 7px; border-bottom: 1px solid var(--line); }
+.elaina-traveler .elaina-options { flex: 1; margin-left: 32px; }
+.elaina-traveler .elaina-options button { font-size: 12px; white-space: nowrap; }
+.elaina-traveler .elaina-row, .elaina-atmosphere .elaina-row { margin: 7px 0 5px; }
+.elaina-atmosphere .elaina-row:first-child { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 10px; }
+.elaina-atmosphere .elaina-options { flex: 1; margin-left: 32px; }
+.elaina-atmosphere button { height: 28px; font-size: 12px; gap: 4px; white-space: nowrap; }
+.elaina-atmosphere button i { width: 12px; aspect-ratio: 1; border-radius: 50%; }
+.elaina-sticker { grid-column: 1 / -1; }
+.elaina-fit {
+  margin-top: 8px; border-top: 1px solid var(--line); padding-top: 12px;
+  display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--muted);
+}
+.elaina-fit button { width: auto; height: 32px; padding-inline: 13px; border: 1px solid var(--rim); color: var(--accent); }
+@media (prefers-reduced-motion: reduce) {
+  .studio.elaina, .studio.elaina * { transition-property: none; }
+}
+@media (max-width: 1210px) {
+  .elaina .hint { display: none; }
+  .elaina aside { padding-inline: 15px; }
+  .elaina .elaina-row { margin-top: 10px; }
+  .elaina-sliders label { min-height: 34px; }
+  .elaina-traveler .elaina-options, .elaina-atmosphere .elaina-options { margin-left: 12px; }
+}
+@media (min-width: 851px) and (max-width: 1040px) {
+  .studio.elaina { grid-template-columns: minmax(0, 1fr) 306px; gap: 12px 18px; }
+  .elaina .screen:not(.expanded) .save { padding-inline: 9px; gap: 5px; }
+  .elaina .elaina-gallery { padding: 11px 13px 14px; gap: 10px; }
+  .elaina-journeys { gap: 10px; }
+  .elaina-journeys span { padding: 20px 0 7px 9px; font-size: 13px; }
+}
+@media (min-width: 851px) and (min-height: 640px) {
+  .studio.elaina .screen:not(.expanded) { position: sticky; top: calc(var(--header-height) + 12px); }
+}
+@media (max-width: 850px) {
+  .studio.elaina {
+    grid-template-columns: minmax(0, 1fr); grid-template-areas: "paper" "controls"; grid-template-rows: auto; gap: 13px;
+  }
+  .elaina aside { gap: 0 22px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .elaina .elaina-scenes .elaina-choices button { height: auto; aspect-ratio: .7; }
+  .elaina-formats, .elaina-atmosphere { grid-column: 1 / -1; }
+  .elaina aside > .elaina-sliders { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .elaina aside > .elaina-sliders:has(label:nth-of-type(4)) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .elaina-tip { grid-row: 2; grid-column: 1 / -1; }
+  .elaina aside > .elaina-sliders label { grid-template-columns: 1fr auto; gap: 0; }
+  .elaina aside > .elaina-sliders input { grid-column: 1 / -1; grid-row: 2; }
+  .elaina .elaina-gallery { gap: 10px; padding: 10px 13px 14px; }
+  .elaina .elaina-journeys { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: auto; gap: 10px; }
+  .elaina-journeys button { height: auto; aspect-ratio: 1.78; min-height: 0; }
+  .elaina-journeys span { padding: 20px 0 7px 9px; font-size: 13px; }
+}
+@media (max-width: 690px) {
+  .elaina aside { display: block; padding: 8px 13px 11px; }
+  .elaina aside .elaina-choices button { aspect-ratio: auto; height: clamp(62px, 17vw, 88px); }
+  .elaina aside .elaina-scenes .elaina-choices button { height: clamp(44px, 12vw, 62px); aspect-ratio: auto; }
+  .elaina .elaina-gallery { padding: 0 2px; border: 0; background: none; }
+  .elaina .elaina-gallery h2 { font-size: 16px; }
+  .elaina-journeys button { aspect-ratio: 1.32; }
+  .elaina-journeys span { font-size: 12px; padding: 20px 0 6px; text-align: center; }
+  .elaina .toolbar { gap: 2px; padding: 6px; }
+  .elaina .screen:not(.expanded) .save { gap: 5px; padding-inline: 10px; }
+  .elaina aside > .elaina-sliders { display: block; }
+  .elaina aside .elaina-sliders label { grid-template-columns: auto minmax(0, 1fr) 38px; gap: 11px; min-height: 36px; }
+  .elaina aside > .elaina-sliders input { grid-column: 2; grid-row: 1; }
+  .elaina .elaina-note label { min-height: 0; }
+  .elaina .elaina-formats button { font-size: 12px; gap: 4px; }
+  .elaina .elaina-note input { font-size: 16px; }
+}
+@media (max-width: 420px) {
+  .elaina .screen:not(.expanded) .expand { font-size: 0; width: 38px; padding: 0; gap: 0; }
+  .elaina .elaina-journeys { gap: 8px; }
+  .elaina-journeys button { aspect-ratio: 1.08; }
+}
+@media (max-width: 375px) {
+  .elaina .panel-head { gap: 2px; }
+  .elaina .panel-head button { font-size: 12px; gap: 4px; padding-inline: 5px; }
+  .elaina .elaina-switch { font-size: 12px; padding-inline: 5px; }
+  .elaina-tools { gap: 2px; }
+  .elaina-tools > button:not(.elaina-switch) { width: 30px; }
+  .elaina .elaina-layers button { font-size: 12px; }
+  .elaina .elaina-choices { gap: 6px; }
+  .elaina .elaina-row { gap: 5px; }
+  .elaina .elaina-row > span { font-size: 11px; }
+  .elaina .elaina-row output { font-size: 11px; }
+  .elaina .elaina-formats button i, .elaina .elaina-formats button svg { display: none; }
+}
+@media (max-width: 690px) and (min-height: 640px) {
+  .elaina .screen:not(.expanded) { position: sticky; top: var(--header-height); z-index: 2; }
+  .elaina .screen:not(.expanded) .elaina-paper { max-height: 38svh; }
+  .elaina .screen:not(.expanded) .elaina-paper:is([data-format="square"], [data-format="phone"]) {
+    aspect-ratio: 1;
+  }
+  .elaina :is(.elaina-journeys, aside) :is(button, input) {
+    scroll-margin-top: calc(var(--header-height) + min(90vw, 38svh) + 60px);
+  }
+}
