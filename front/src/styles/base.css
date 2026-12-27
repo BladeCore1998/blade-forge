@@ -33,12 +33,19 @@ button {
 }
 
 .frame { width: min(86%, 1300px); margin-inline: auto; }
-.unit[data-unit="codec"] { --accent: var(--acid); }
-.unit[data-unit="json-diff"] { --accent: var(--electric); }
 .unit[data-unit="brief"] { --accent: var(--violet); }
-.unit[data-unit="galaxy"] { --accent: var(--amber); }
-.unit[data-unit="aurora"] { --accent: var(--mint); }
-.unit[data-unit="kaleidoscope"] { --accent: var(--pink); }
+.unit[data-unit="vocabulary"] { --accent: var(--mint); }
+.unit[data-unit="kana"] { --accent: #ff998b; }
+:root[data-theme="light"] .unit[data-unit="kana"] { --accent: #b53a30; }
+.unit[data-unit="ask-data"] { --accent: #5de3eb; }
+:root[data-theme="light"] .unit[data-unit="ask-data"] { --accent: #006f79; }
+.unit[data-unit="workflow"] { --accent: #92afff; }
+:root[data-theme="light"] .unit[data-unit="workflow"] { --accent: #3456d5; }
+.unit[data-unit="skyline"] { --accent: #ff997c; }
+:root[data-theme="light"] .unit[data-unit="skyline"] { --accent: #aa3d1f; }
+.unit[data-unit="elaina"] { --accent: var(--pink); }
+.unit[data-unit="bear"] { --accent: #ffc080; }
+:root[data-theme="light"] .unit[data-unit="bear"] { --accent: #984316; }
 .unit-label { color: var(--accent); font: 11px/1.5 var(--font-mono); }
 :is(a, button, [tabindex]):focus-visible { outline: 2px solid var(--acid); outline-offset: 3px; }
 @media (max-width: 1140px) { .frame { width: 90%; } }

@@ -1,50 +1,30 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
-import {
-  Download,
-  Maximize2,
-  Minimize2,
-  Pause,
-  Play,
-  RotateCcw,
-  Shuffle,
-  SlidersHorizontal,
-  Trash2,
-  Undo2,
-} from 'lucide-react'
+import { Pause, Play, RotateCcw, SlidersHorizontal } from 'lucide-react'
 import type { Studio } from '../config/site'
-import { settings } from '../lib/studios/settings'
-import { sky, type Frame } from '../lib/studios/paint'
-import { createGalaxy } from '../lib/studios/galaxy'
-import { aurora } from '../lib/studios/aurora'
-import { brushPoint, kaleidoscope, type Stroke } from '../lib/studios/kaleidoscope'
-import './StudioCanvas.css'
+import { skylineSettings as options } from '../lib/studios/settings'
+import { createSkyline } from '../lib/studios/skyline'
+import StudioScreen from './StudioScreen'
 
 type Controls = {
   setError: (message: string) => void
   setValues: (values: number[]) => void
   setPalette: (index: number) => void
   setPlaying: (playing: boolean) => void
-  setHasInk: (hasInk: boolean) => void
 }
 
-// 画布缓存、笔迹、帧计时只归当前挂载的实验所有。
+// 画布缓存和帧计时只归当前挂载的实验所有。
 function createSession(
   canvas: HTMLCanvasElement,
   unit: Studio,
-  { setError, setValues, setPalette, setPlaying, setHasInk }: Controls,
+  { setError, setValues, setPalette, setPlaying }: Controls,
 ) {
-  const options = settings[unit.id]
-  const drawing = unit.id === 'kaleidoscope'
   let values = options.sliders.map((s) => s[3])
   let palette = 0
   let playing = false
   const position = { x: 0.5, y: 0.5 }
-  const strokes: Stroke[] = []
-  const galaxy = createGalaxy()
-  let background: HTMLCanvasElement | undefined
-  let backgroundKey = ''
-  let pattern = true
+  const skyline = createSkyline()
   let pointer: number | null = null
+  let dragOrigin: { x: number; y: number } | null = null
   let seed = 1
   let time = 0
   let last = 0
@@ -57,40 +37,11 @@ function createSession(
       setError('当前浏览器无法绘制画布')
       return false
     }
-    const data: Frame = {
-      ctx,
-      width: 1000,
-      height: 600,
-      ink: options.colors[palette]!.ink,
-      time,
-      position,
-      seed,
-      values: values,
-    }
     ctx.save()
-    ctx.scale(target.width / data.width, target.height / data.height)
-    if (drawing) {
-      // 手绘时保留底纹，只重画笔迹。缓存属于当前实验，导出时按目标分辨率重建。
-      const key = [seed, pattern, palette, ...values, target.width].join()
-      if (!background || backgroundKey !== key) {
-        sky(data)
-        if (pattern) kaleidoscope(data, [], true)
-        background = document.createElement('canvas')
-        background.width = target.width
-        background.height = target.height
-        background.getContext('2d')!.drawImage(target, 0, 0)
-        backgroundKey = key
-        ctx.restore()
-        ctx.save()
-        ctx.scale(target.width / data.width, target.height / data.height)
-      } else ctx.drawImage(background, 0, 0, data.width, data.height)
-      ctx.globalCompositeOperation = 'lighter'
-      if (strokes.length) kaleidoscope(data, strokes, false)
-    } else {
-      sky(data)
-      if (unit.id === 'galaxy') galaxy(data)
-      else aurora(data)
-    }
+    ctx.scale(target.width / 1000, target.height / 600)
+    skyline({ ctx, time, position, seed, values }, palette)
+    // 竖屏铺满窗口时，可以平移到画面两侧。
+    if (target === canvas) canvas.style.objectPosition = position.x * 100 + '% ' + position.y * 100 + '%'
     ctx.restore()
     return true
   }
@@ -112,27 +63,31 @@ function createSession(
     if (!event.isPrimary || event.button !== 0 || pointer !== null) return
     pointer = event.pointerId
     canvas.setPointerCapture(pointer)
-    if (drawing) {
-      strokes.push([])
-      setHasInk(true)
+    if (canvas.closest('.expanded')) {
+      // 轻点唤回工具栏时保持构图，拖动才移动视角。
+      dragOrigin = {
+        x: position.x + event.clientX / canvas.clientWidth,
+        y: position.y + event.clientY / canvas.clientHeight,
+      }
     }
     move(event)
   }
   function move(event: PointerEvent) {
     if (pointer !== event.pointerId) return
     const rect = canvas.getBoundingClientRect()
-    position.x = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width))
-    position.y = Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height))
-    if (drawing) {
-      strokes[strokes.length - 1]?.push(brushPoint(position.x * 1000, position.y * 600, 1000, 600, values[2]!))
-    }
+    const x = dragOrigin ? dragOrigin.x - event.clientX / rect.width : (event.clientX - rect.left) / rect.width
+    const y = dragOrigin ? dragOrigin.y - event.clientY / rect.height : (event.clientY - rect.top) / rect.height
+    position.x = Math.max(0, Math.min(1, x))
+    position.y = Math.max(0, Math.min(1, y))
     invalidate()
   }
   function end(event: PointerEvent) {
-    if (event.pointerId === pointer) pointer = null
+    if (event.pointerId !== pointer) return
+    pointer = null
+    dragOrigin = null
   }
   function key(event: KeyboardEvent) {
-    if (drawing || !['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)) return
+    if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)) return
     event.preventDefault()
     if (event.key === 'ArrowLeft') position.x -= 0.04
     if (event.key === 'ArrowRight') position.x += 0.04
@@ -142,29 +97,16 @@ function createSession(
     position.y = Math.max(0, Math.min(1, position.y))
     invalidate()
   }
-  function clear() {
-    strokes.length = 0
-    pattern = false
-    setHasInk(false)
-    invalidate()
-  }
-  function undo() {
-    strokes.pop()
-    setHasInk(strokes.length > 0)
-    invalidate()
-  }
   function reset() {
-    clear()
-    pattern = true
     setValues(options.sliders.map((s) => s[3]))
     setPalette(0)
     position.x = position.y = 0.5
     seed = 1
     time = last = 0
+    invalidate()
   }
   function shuffle() {
     seed++
-    pattern = true
     setValues(options.sliders.map(([, min, max]) => min + Math.floor(Math.random() * (max - min + 1))))
   }
   function save() {
@@ -184,7 +126,7 @@ function createSession(
   }
 
   const motion = matchMedia('(prefers-reduced-motion: reduce)')
-  setPlaying(!drawing && !motion.matches)
+  setPlaying(!motion.matches)
   motion.addEventListener('change', reduce)
   const observer = new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting
@@ -205,8 +147,6 @@ function createSession(
     move,
     end,
     key,
-    clear,
-    undo,
     reset,
     shuffle,
     save,
@@ -220,19 +160,15 @@ function createSession(
 }
 
 export default function StudioCanvas({ unit }: { unit: Studio }) {
-  const drawing = unit.id === 'kaleidoscope'
-  const options = settings[unit.id]
   const [values, setValues] = useState(() => options.sliders.map((s) => s[3]))
   const [palette, setPalette] = useState(0)
-  const [expanded, setExpanded] = useState(false)
   const [playing, setPlaying] = useState(false)
-  const [hasInk, setHasInk] = useState(false)
   const [error, setError] = useState('')
   const canvas = useRef<HTMLCanvasElement>(null)
   const session = useRef<ReturnType<typeof createSession> | null>(null)
 
   useEffect(() => {
-    const current = createSession(canvas.current!, unit, { setValues, setPalette, setError, setPlaying, setHasInk })
+    const current = createSession(canvas.current!, unit, { setValues, setPalette, setError, setPlaying })
     session.current = current
     return () => {
       current.stop()
@@ -243,42 +179,27 @@ export default function StudioCanvas({ unit }: { unit: Studio }) {
     session.current?.update(values, palette, playing)
   }, [unit, values, palette, playing])
 
-  function cycleFocus(event: KeyboardEvent) {
-    if (!expanded) return
-    const controls = (event.currentTarget as HTMLElement).querySelectorAll<HTMLElement>(
-      'canvas[tabindex="0"], button:enabled',
-    )
-    const first = controls[0]
-    const lastControl = controls[controls.length - 1]
-    if (event.shiftKey && event.target === first) {
-      event.preventDefault()
-      lastControl?.focus()
-    } else if (!event.shiftKey && event.target === lastControl) {
-      event.preventDefault()
-      first?.focus()
-    }
-  }
-
-  const expandLabel = expanded ? '退出大图' : '查看大图'
   const playLabel = playing ? '暂停' : '播放'
   return (
     <div className="studio">
-      <div
-        className={expanded ? 'screen expanded' : 'screen'}
-        role={expanded ? 'dialog' : 'region'}
-        aria-modal={expanded || undefined}
-        aria-label={unit.title}
-        onKeyDown={(e) => {
-          if (e.key === 'Escape') setExpanded(false)
-          if (e.key === 'Tab') cycleFocus(e)
-        }}
+      <StudioScreen
+        title={unit.title}
+        hint="拖动调整视角 · 空格键播放或暂停"
+        action={
+          <button aria-label={playLabel} title={playLabel} onClick={() => setPlaying(!playing)}>
+            {playing ? <Pause /> : <Play />}
+          </button>
+        }
+        shuffle={() => session.current?.shuffle()}
+        save={() => session.current?.save()}
+        size="2000 × 1200"
+        error={error}
       >
         <canvas
           ref={canvas}
-          width="1200"
-          height="720"
-          tabIndex={drawing ? -1 : 0}
-          className={drawing ? 'drawing' : ''}
+          width={2000}
+          height={1200}
+          tabIndex={0}
           aria-label={unit.title + '，' + options.gesture}
           title={options.gesture}
           onPointerDown={(e) => session.current?.begin(e)}
@@ -286,40 +207,14 @@ export default function StudioCanvas({ unit }: { unit: Studio }) {
           onPointerUp={(e) => session.current?.end(e)}
           onPointerCancel={(e) => session.current?.end(e)}
           onLostPointerCapture={(e) => session.current?.end(e)}
-          onKeyDown={(e) => session.current?.key(e)}
+          onKeyDown={(e) => {
+            if (e.key === ' ') {
+              e.preventDefault()
+              if (!e.repeat) setPlaying(!playing)
+            } else session.current?.key(e)
+          }}
         />
-        <div className="toolbar">
-          {drawing ? (
-            <>
-              <button aria-label="撤销一笔" title="撤销一笔" disabled={!hasInk} onClick={() => session.current?.undo()}>
-                <Undo2 />
-              </button>
-              <button aria-label="清空画布" title="清空画布" onClick={() => session.current?.clear()}>
-                <Trash2 />
-              </button>
-            </>
-          ) : (
-            <button aria-label={playLabel} title={playLabel} onClick={() => setPlaying(!playing)}>
-              {playing ? <Pause /> : <Play />}
-            </button>
-          )}
-          <button aria-label="随机生成" title="随机生成" onClick={() => session.current?.shuffle()}>
-            <Shuffle />
-          </button>
-          <button aria-label={expandLabel} title={expandLabel} onClick={() => setExpanded(!expanded)}>
-            {expanded ? <Minimize2 /> : <Maximize2 />}
-          </button>
-          <button
-            className="save"
-            aria-label="导出 PNG"
-            title="导出 PNG · 2000 × 1200"
-            onClick={() => session.current?.save()}
-          >
-            <Download />
-          </button>
-        </div>
-        {error && <p role="alert">{error}</p>}
-      </div>
+      </StudioScreen>
       <aside aria-label="画面参数">
         <div className="panel-head">
           <SlidersHorizontal />
@@ -331,10 +226,7 @@ export default function StudioCanvas({ unit }: { unit: Studio }) {
         {options.sliders.map(([name, min, max], index) => (
           <label key={name}>
             <span>{name}</span>
-            <output>
-              {values[index]}
-              {name === '旋转角度' ? '°' : ''}
-            </output>
+            <output>{values[index]}</output>
             <input
               type="range"
               aria-label={name}
@@ -355,9 +247,10 @@ export default function StudioCanvas({ unit }: { unit: Studio }) {
                 aria-pressed={i === palette}
                 aria-label={choice.name}
                 title={choice.name}
+                style={{ background: 'linear-gradient(165deg,' + [...choice.ink].reverse().join() + ')' }}
                 onClick={() => setPalette(i)}
               >
-                {choice.ink.map((c) => (
+                {!choice.ink.map((c) => (
                   <span key={c} style={{ background: c }} />
                 ))}
               </button>

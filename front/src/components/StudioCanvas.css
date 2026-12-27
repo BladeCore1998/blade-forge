@@ -3,7 +3,6 @@
 .studio .screen { display: flex; flex-direction: column; background: #04050c; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; }
 .studio canvas { display: block; width: 100%; height: auto; aspect-ratio: 5 / 3; margin: auto; touch-action: none; cursor: grab; }
 .studio canvas:active { cursor: grabbing; }
-.studio canvas.drawing { cursor: crosshair; }
 .studio canvas:focus-visible { outline-color: #c1fa47; outline-offset: -3px; }
 .studio .toolbar, .studio .panel-head, .studio button, .studio .swatches { display: flex; align-items: center; }
 .studio .toolbar { padding: 7px 12px; gap: 6px; border-top: 1px solid var(--line); background: var(--panel); }
@@ -12,12 +11,13 @@
 .studio button:hover:not(:disabled) { background: var(--surface-raised); color: var(--accent); }
 .studio svg { width: 18px; height: 18px; }
 .studio .save { margin-left: auto; color: var(--accent); }
+.studio .save span { display: none; }
 .studio .expanded { position: fixed; inset: 0; z-index: 40; border: 0; border-radius: 0; }
-.studio .expanded canvas { width: min(100%, calc((100dvh - 55px) * 5 / 3)); }
 html:has(.studio .expanded) { overflow: hidden; }
 .tool-page:has(.studio .expanded) :is(.app-header, nav, .tool-heading, aside, .site-compliance) { visibility: hidden; }
 @media (min-width: 851px) {
-  .studio .screen:not(.expanded) canvas { max-width: max(560px, calc((100svh - 285px) * 5 / 3)); }
+  .studio .screen:not(.expanded) { align-self: center; }
+  .studio .screen:not(.expanded) canvas { aspect-ratio: 16 / 9; object-fit: cover; }
 }
 .studio aside { align-self: center; }
 .studio .panel-head { font-size: 16px; gap: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
@@ -30,9 +30,28 @@ html:has(.studio .expanded) { overflow: hidden; }
 .studio .swatches { gap: 12px; margin: 6px 4px; }
 .studio .swatches button { flex: 1; overflow: hidden; height: 36px; }
 .studio .swatches button[aria-pressed="true"] { outline: 2px solid var(--ink); outline-offset: 3px; }
-.studio .swatches span { flex: 1; height: 100%; }
 .studio .swatches button:hover { filter: brightness(1.24); }
 .studio .screen p { margin: 0; padding: 8px 14px; background: var(--panel); color: var(--danger); }
+.studio .screen:not(.expanded) .expand { width: auto; padding-inline: 11px; gap: 8px; font-size: 13px; color: var(--ink); }
+.studio .hint { margin-left: auto; font-size: 12px; color: var(--muted); }
+.studio .swatches button::after {
+  content: ''; width: 12px; height: 12px; border-radius: 50%; background: #fffadf; box-shadow: 0 0 10px 3px #fffbcd88;
+}
+.studio .expanded canvas { width: 100%; height: 100%; object-fit: cover; }
+.studio .expanded .toolbar {
+  position: absolute; bottom: max(24px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
+  background: #070a1cbb; border: 1px solid #ffffff40; border-radius: 32px; padding: 5px 10px;
+  backdrop-filter: blur(14px); transition: opacity .3s;
+}
+.studio .expanded button { color: #fff; border-radius: 50%; }
+.studio .expanded button:hover:not(:disabled) { color: #fff; background: #ffffff2e; }
+.studio .expanded .toolbar button:focus-visible { outline-color: #fff; }
+.studio .expanded[data-idle] canvas { cursor: none; }
+.studio .expanded[data-idle] .toolbar:not(:has(:focus-visible)) { opacity: 0; pointer-events: none; }
+.studio .expanded p { position: absolute; top: 0; align-self: center; }
+@media (max-width: 720px) {
+  .studio .hint { display: none; }
+}
 @media(max-width: 1040px) {
   .studio { grid-template-columns: minmax(0, 1fr) 228px; gap: 20px; }
   .studio label, .studio .palette { margin-top: 10px; }

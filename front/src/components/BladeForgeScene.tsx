@@ -16,6 +16,33 @@ import {
 import type { createViewer, ViewerState } from '../lib/forge-viewer'
 import './BladeForgeScene.css'
 
+function ForgeDial() {
+  return (
+    <div className="forge-dial" aria-hidden="true">
+      <svg viewBox="-300 -220 600 440" fill="none" stroke="currentColor">
+        <g className="rotor">
+          <circle r="204" opacity=".2" />
+          <circle r="199" opacity=".58" strokeDasharray="95 40 5 12 14 42.4" />
+          <circle r="189" opacity=".6" pathLength="180" strokeDasharray=".1 .9" strokeWidth="6" />
+          <circle r="187" pathLength="36" strokeDasharray=".04 .96" strokeWidth="11" />
+          <circle r="177" opacity=".28" strokeDasharray="168 40 16 55" />
+          <circle r="173" opacity=".8" strokeDasharray="42 229.75" strokeWidth="3" />
+        </g>
+        <circle r="152" opacity=".24" strokeDasharray="2 5" />
+        <path opacity=".35" d="M-300 0H300M0 -220V220M-174 -174L174 174M-174 174L174 -174" strokeDasharray="2 6" />
+        {[-1, 1].map((side) => (
+          <g key={side} transform={`scale(${side} 1)`}>
+            <path d="M208 0H260M234 -5V5M213 -144h10m-5 -5v10M240 124h10m-5 -5v10" opacity=".7" />
+            <path d="M220 -3L214 0L220 3Z" fill="currentColor" />
+            <circle cx="144" cy="-144" r="3" fill="currentColor" stroke="none" />
+            <circle cx="144" cy="-144" r="8" opacity=".45" />
+          </g>
+        ))}
+      </svg>
+    </div>
+  )
+}
+
 export default function BladeForgeScene() {
   const target = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLInputElement>(null)
@@ -128,12 +155,13 @@ export default function BladeForgeScene() {
     <section
       className={'blade-forge-scene atelier' + (expanded ? ' expanded' : '')}
       data-resonance={flags.active ?? 'idle'}
+      data-live={ready && flags.live && !name}
       role={expanded ? 'dialog' : 'region'}
       aria-modal={expanded || undefined}
       aria-label="铸剑台 3D 视图"
       onKeyDown={key}
     >
-      <div className="ruler" />
+      {expanded && !name && <ForgeDial />}
       {expanded && (
         <div className="bar">
           <span>
@@ -180,6 +208,7 @@ export default function BladeForgeScene() {
                 onClick={() => view.current?.trigger('forge')}
               >
                 <Flame size={19} />
+                <span>唤醒铸剑台</span>
               </button>
               <button
                 title="点亮剑身"
@@ -188,6 +217,7 @@ export default function BladeForgeScene() {
                 onClick={() => view.current?.trigger('blade')}
               >
                 <Sword size={19} />
+                <span>点亮剑身</span>
               </button>
               <span className="divider" />
             </>

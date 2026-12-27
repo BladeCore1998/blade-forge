@@ -1,3 +1,4 @@
+import { fileFixture } from './file-fixture'
 import { expect, test, type Locator } from '@playwright/test'
 
 async function sample(canvas: Locator) {
@@ -56,7 +57,7 @@ test('铸剑台和剑身可独立触发联动，拖动只调整视角', async ({
   await scene.getByTitle('查看大图').click()
   await expect(page.getByRole('dialog')).toBeVisible()
   const file = scene.locator('input[type=file]')
-  await file.setInputFiles('public/forge.glb')
+  await file.setInputFiles(await fileFixture(page, '/forge.glb'))
   await expect(scene.getByTitle('恢复铸剑台')).toBeVisible()
   await expect(scene.getByRole('button', { name: '唤醒铸剑台' })).toHaveCount(0)
   await scene.getByTitle('恢复铸剑台').click()
@@ -83,6 +84,11 @@ test('低动态模式保留键盘触发和缩放', async ({ page }) => {
 })
 
 test('WebGL 不可用时展示静态图，仍可进入实验区', async ({ page }) => {
+  const viewerRequests: string[] = []
+  page.on('request', request => {
+    const path = new URL(request.url()).pathname
+    if (/\/(forge\.glb|forge-viewer[.-]|three-(core|viewer)-)/.test(path)) viewerRequests.push(path)
+  })
   await page.addInitScript(() => Object.defineProperty(window, 'WebGL2RenderingContext', { value: undefined }))
   await page.goto('/')
   await expect(page.locator('.blade-forge-scene canvas')).toHaveCount(0)
@@ -91,4 +97,5 @@ test('WebGL 不可用时展示静态图，仍可进入实验区', async ({ page 
     .toBeGreaterThan(0)
   await page.locator('.primary').click()
   await expect(page.locator('#experiments')).toBeInViewport()
+  expect(viewerRequests).toEqual([])
 })

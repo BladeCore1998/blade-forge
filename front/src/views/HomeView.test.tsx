@@ -1,6 +1,7 @@
 import { render, cleanup } from '@testing-library/react'
 import { afterEach as cleanAfter } from 'vitest'
 import { fallbackSite } from '../lib/site'
+import { siteConfig, studios, utilities } from '../config/site'
 import { describe, expect, it } from 'vitest'
 import HomeView from './HomeView'
 
@@ -10,8 +11,6 @@ describe('HomeView', () => {
   it('shows only the available launch units and streamlined contact channels', () => {
     const { container } = render(<HomeView site={fallbackSite} />)
 
-    expect(container.textContent).toContain('编解码工作台')
-    expect(container.textContent).toContain('JSON 对比检查器')
     expect(container.textContent).not.toContain('md2docx')
     expect(container.textContent).not.toContain('认识 Blade Core')
     expect(container.textContent).not.toContain('DEVELOPER LABORATORY')
@@ -44,19 +43,23 @@ describe('HomeView', () => {
     expect(!!container.querySelector('.hero-note')).toBe(false)
     expect(!!container.querySelector('.hero-metrics')).toBe(false)
     expect(!!container.querySelector('.hero-index')).toBe(false)
-    expect(container.querySelector('.hero h1')!.textContent).toBe('Blade Forge.')
+    expect(container.querySelector('.hero h1')!.textContent).toBe('Blade Forge')
     expect(container.querySelector('.forge-fallback')!.getAttribute('src')).toBe('/forge.png')
     expect(container.querySelector('.primary')!.getAttribute('href')).toBe('#experiments')
-    expect(Array.from(container.querySelectorAll('.unit-grid .visual h3')).map((title) => title.textContent)).toEqual([
-      '粒子星系',
-      '极光织机',
-      '万花光绘',
-    ])
-    expect(container.querySelector('#experiments small')!.textContent).toBe('[ 06 ]')
-    expect(Array.from(container.querySelectorAll('.unit-grid .unit-mark'))).toHaveLength(3)
+    const visualTitles = Array.from(container.querySelectorAll('.unit-grid .visual h3'), title => title.textContent)
+    expect(visualTitles).toEqual(studios.map(unit => unit.title))
+    expect(visualTitles).toContain('魔女之旅 · 伊蕾娜')
+    expect(container.querySelector('a[href="/tools/elaina"] img')?.getAttribute('src')).toBe('/studios/elaina.webp')
+    expect(Array.from(container.querySelectorAll('.unit-grid h3'), title => title.textContent)).toEqual(
+      siteConfig.units.map(unit => unit.title),
+    )
+    expect(container.querySelector('#experiments')!.textContent).not.toMatch(/EXPERIMENTS|\[\s*\d+\s*\]|\d+\s*\//)
+    expect(container.querySelectorAll('.unit-grid .unit-mark')).toHaveLength(utilities.length)
+    expect(container.querySelector('a[href="/tools/workflow"] h3')?.textContent).toBe('工作流配置')
+    expect(container.querySelector('a[href="/tools/ask-data"] h3')?.textContent).toBe('智能问数')
     expect(container.querySelector('a[href="/tools/brief"] h3')?.textContent).toBe('通用简报')
-    expect(container.querySelector('[data-unit="codec"] path')!.getAttribute('d')).not.toBe(
-      container.querySelector('[data-unit="json-diff"] path')!.getAttribute('d'),
+    expect(container.querySelector('[data-unit="brief"] path')!.getAttribute('d')).not.toBe(
+      container.querySelector('[data-unit="ask-data"] path')!.getAttribute('d'),
     )
   })
 })

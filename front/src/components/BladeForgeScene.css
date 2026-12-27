@@ -13,10 +13,51 @@ html.inspect {
   visibility: hidden;
 }
 .atelier {
+  --dock: 78px;
+  --energy: var(--aura);
   position: absolute;
-  inset: 0 -3% 0 47%;
+  inset: 0 0 0 46%;
   isolation: isolate;
 }
+.atelier[data-resonance="forge"] { --energy: #ff8728; }
+.forge-dial {
+  position: absolute;
+  inset: 0 0 var(--dock);
+  pointer-events: none;
+  color: color-mix(in srgb, var(--energy) 72%, var(--ink));
+  transition: color .4s;
+}
+.forge-dial svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+  opacity: .66;
+}
+.forge-dial::before, .forge-dial::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+}
+.forge-dial::before {
+  inset: -8%;
+  background:
+    radial-gradient(ellipse 40% 30% at 50% 60%, #ff690f38, transparent),
+    radial-gradient(ellipse 46% 50% at 50% 49%, color-mix(in srgb, var(--energy) 15%, transparent), transparent);
+}
+.forge-dial::after {
+  inset: auto 15% 4%;
+  height: 9%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, var(--model-shadow) 24%, transparent 72%);
+}
+.atelier:not([data-resonance="idle"]) .forge-dial svg { opacity: .9; }
+@media (prefers-reduced-motion: no-preference) {
+  .forge-dial svg { transition: opacity .45s; }
+  .forge-dial .rotor { transform-box: fill-box; transform-origin: center; animation: forge-turn 100s linear infinite paused; }
+  .atelier[data-live="true"] .rotor { animation-play-state: running; }
+}
+@keyframes forge-turn { to { transform: rotate(360deg); } }
 .atelier button {
   background: none;
   border: 0;
@@ -39,28 +80,28 @@ html.inspect {
   background: var(--line);
   margin: 0 8px;
 }
-.atelier .ruler {
-  position: absolute;
-  width: 15px;
-  height: 62%;
-  background: repeating-linear-gradient(transparent 0 11px, #99aabb55 11px 12px) right/6px 100% no-repeat;
-}
 .atelier.expanded {
   position: fixed;
   inset: 0;
   z-index: 50;
+  overflow: clip;
   background: var(--surface);
 }
-.atelier .ruler {
-  right: 4.5%;
-  top: 16%;
-  opacity: 0.75;
-}
+.atelier.expanded .forge-dial { inset: 60px 0 85px; }
 .atelier .turn {
   position: absolute;
-  inset: 0 0 55px;
+  inset: 5% 0 var(--dock);
   cursor: grab;
   touch-action: none;
+}
+.atelier:not(.expanded) .turn::before {
+  content: "";
+  position: absolute;
+  inset: 82% 12% -6%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, #000b 10%, transparent 67%);
+  pointer-events: none;
+  z-index: -1;
 }
 .atelier .turn:active {
   cursor: grabbing;
@@ -113,27 +154,35 @@ html.inspect {
   color: var(--acid);
 }
 .atelier .orbit {
+  --control-size: 36px;
   position: absolute;
-  bottom: 20px;
+  bottom: 22px;
   left: 50%;
   transform: translateX(-50%);
   gap: 3px;
   white-space: nowrap;
   color: var(--control);
+  border: 1px solid color-mix(in srgb, var(--control-border) 75%, transparent);
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--panel) 86%, transparent);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 9px 26px color-mix(in srgb, var(--model-shadow) 50%, transparent);
+  padding: 5px;
 }
 .atelier .orbit button {
-  height: 36px;
-  width: 36px;
+  height: max(var(--control-size), 36px);
+  width: var(--control-size);
   justify-content: center;
   border-radius: 5px;
+  gap: 6px;
+  font-size: 13px;
+  transition: background-color .18s, color .18s;
 }
 .atelier .orbit button:hover, .atelier .orbit button[aria-pressed='true'] {
   color: var(--acid);
   background: var(--surface-raised);
 }
 .atelier .orbit .expand {
-  border: 1px solid var(--control-border);
-  margin-left: 6px;
   color: var(--ink);
 }
 .atelier .alert {
@@ -147,43 +196,41 @@ html.inspect {
   color: var(--ink);
   background: var(--panel);
   padding: 8px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
 }
 .atelier.expanded .orbit {
-  bottom: 34px;
-}
-.atelier.expanded .orbit button {
-  width: 44px;
-  height: 44px;
+  bottom: 24px;
+  --control-size: 44px;
 }
 .atelier.expanded .alert {
   bottom: 86px;
 }
+@media (min-width: 1101px) {
+  .atelier .orbit :is(.heat, .radiance) { width: auto; padding-inline: 9px; }
+}
+@media (max-width: 1100px) {
+  .atelier .orbit button span { display: none; }
+}
 @media (max-width: 980px) {
-  .atelier:not(.expanded) {
-    left: 47%;
+  .atelier .orbit, .atelier.expanded .orbit {
+    gap: 0;
+    --control-size: clamp(33px, 10vw, 42px);
   }
-  .atelier .ruler {
-    display: none;
-  }
+  .atelier .divider { margin: 0 3px; }
+}
+@media (min-width: 721px) and (max-width: 980px) {
+  .atelier:not(.expanded) .orbit { --control-size: clamp(33px, 4.3vw, 40px); }
 }
 @media (max-width: 720px) {
   .atelier:not(.expanded) {
     position: relative;
     inset: auto;
-    height: clamp(255px, 37svh, 362px);
-    margin-top: 4px;
+    width: min(100%, max(420px, 85%));
+    height: var(--scene-height);
+    --dock: 68px;
   }
-  .atelier .orbit {
-    bottom: 8px;
-    gap: 7px;
-  }
-  .atelier .orbit button {
-    width: 39px;
-    height: 39px;
-  }
-  .atelier.expanded .orbit {
-    gap: 3px;
-  }
+  .atelier .orbit, .atelier.expanded .orbit { bottom: 16px; }
   .atelier .bar {
     gap: 14px;
     font-size: 13px;
@@ -191,56 +238,11 @@ html.inspect {
   .atelier .bar span {
     gap: 6px;
   }
-  .atelier .turn {
-    bottom: 47px;
-  }
 }
 @media (max-width: 365px) {
   .atelier .bar {
     padding: 0 10px;
     gap: 9px;
     font-size: 12px;
-  }
-  .atelier .orbit {
-    gap: 4px;
-  }
-  .atelier .orbit button {
-    width: 37px;
-  }
-}
-@media (max-height: 680px) and (max-width: 720px) {
-  .atelier:not(.expanded) {
-    height: 224px;
-  }
-}
-@media (max-height: 540px) and (min-width: 721px) {
-  .atelier:not(.expanded) {
-    position: absolute;
-    inset: 0 0 0 49%;
-    height: auto;
-  }
-  .atelier .orbit {
-    gap: 1px;
-    bottom: 6px;
-  }
-  .atelier .orbit button {
-    width: 33px;
-    height: 33px;
-  }
-}
-@media (max-width: 980px) {
-  .atelier .orbit, .atelier.expanded .orbit {
-    gap: 0;
-  }
-  .atelier .orbit button, .atelier.expanded .orbit button {
-    width: 35px;
-  }
-  .atelier .divider {
-    margin: 0 3px;
-  }
-}
-@media (max-width: 365px) {
-  .atelier .orbit button, .atelier.expanded .orbit button {
-    width: 32px;
   }
 }

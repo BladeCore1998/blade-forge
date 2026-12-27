@@ -1,7 +1,7 @@
 export const studios = [
-  { id: 'galaxy', label: '03 / PARTICLE GALAXY', title: '粒子星系', to: '/tools/galaxy' },
-  { id: 'aurora', label: '04 / AURORA LOOM', title: '极光织机', to: '/tools/aurora' },
-  { id: 'kaleidoscope', label: '05 / KALEIDOSCOPE', title: '万花光绘', to: '/tools/kaleidoscope' },
+  { id: 'skyline', label: 'DUSK EXPRESS', title: '都市暮轨', to: '/tools/skyline' },
+  { id: 'elaina', label: 'WANDERING WITCH', title: '魔女之旅 · 伊蕾娜', to: '/tools/elaina' },
+  { id: 'bear', label: 'DESK TEDDY', title: '桌上小熊', to: '/tools/bear' },
 ] as const
 
 export type Studio = typeof studios[number]
@@ -19,28 +19,42 @@ export const siteConfig = {
     href: 'https://beian.miit.gov.cn/',
   },
   units: [
-    {
-      id: 'codec',
-      label: '01 / CODEC WORKBENCH',
-      title: '编解码工作台',
-      description: '在本地完成文本编解码与格式转换。',
-      to: '/tools/codec',
-    },
-    {
-      id: 'json-diff',
-      label: '02 / JSON DIFF INSPECTOR',
-      title: 'JSON 对比检查器',
-      description: '按路径查看 JSON 的增删与修改。',
-      to: '/tools/json-diff',
-    },
+    ...studios,
     {
       id: 'brief',
-      label: '06 / BRIEF DESIGNER',
+      label: 'BRIEF DESIGNER',
       title: '通用简报',
       description: '用本地数据编排图文简报，生成并导出独立稿件。',
       to: '/tools/brief',
     },
-    ...studios,
+    {
+      id: 'ask-data',
+      label: 'DATA AGENT',
+      title: '智能问数',
+      description: '选择经营数据源，按业务指标提问，追查变化原因并核对源表、导出分析报告。',
+      to: '/tools/ask-data',
+    },
+    {
+      id: 'workflow',
+      label: 'WORKFLOW STUDIO',
+      title: '工作流配置',
+      description: '编排审批与条件分支，切换角色处理审批、消息和待办。',
+      to: '/tools/workflow',
+    },
+    {
+      id: 'vocabulary',
+      label: 'WORD SPRINT',
+      title: '英语单词速记',
+      description: '从 5000 个英语单词中按目标和水平选词，精读长难句，练习语法、填空和听写。',
+      to: '/tools/vocabulary',
+    },
+    {
+      id: 'kana',
+      label: 'KANA LAB',
+      title: '日语五十音',
+      description: '点读假名和例词，逐笔描写，跟着 Agent 辨析易混音，用听辨和默写巩固记忆。',
+      to: '/tools/kana',
+    },
   ],
 } as const
 

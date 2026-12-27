@@ -1,18 +1,19 @@
 import { expect, test } from '@playwright/test'
+import { studios, utilities } from '../src/config/site'
 
 test('direct history routes render their tools', async ({ page }) => {
   const requests: string[] = []
   page.on('request', request => requests.push(request.url()))
-  await page.goto('/tools/codec')
-  await expect(page.getByRole('heading', { name: '编解码工作台' })).toBeVisible()
-
-  await page.goto('/tools/json-diff')
-  await expect(page.getByRole('heading', { name: 'JSON 对比检查器' })).toBeVisible()
-  await page.getByRole('link', { name: '通用简报' }).click()
+  await page.goto('/tools/workflow')
+  await expect(page.getByRole('heading', { name: '工作流配置' })).toBeVisible()
+  await page.goto('/tools/brief')
   await expect(page.getByRole('heading', { name: '通用简报' })).toBeVisible()
-  await expect(page.getByRole('link', { name: '编解码工作台' })).toHaveAttribute('href', '/tools/codec')
+  await expect(page.getByRole('link', { name: '智能问数' })).toHaveAttribute('href', '/tools/ask-data')
+  await page.goBack()
+  await expect(page.getByRole('heading', { name: '工作流配置' })).toBeVisible()
   expect(requests.some(url => /forge-viewer|forge\.glb/.test(url))).toBe(false)
-  expect(requests.filter(url => new URL(url).pathname.startsWith('/api/'))).toEqual([])
+  const calls = requests.map(url => new URL(url).pathname).filter(path => path.startsWith('/api/'))
+  expect([...new Set(calls)]).toEqual(['/api/v1/workflow/sessions'])
 })
 
 test('资料接口离线时保留默认资料，工具仍可直接使用', async ({ page }) => {
@@ -23,9 +24,8 @@ test('资料接口离线时保留默认资料，工具仍可直接使用', async
   await page.goto('/')
   expect((await response).status()).toBe(503)
   await expect(page.locator('#about a')).toContainText('bladecore@foxmail.com')
-  await page.getByRole('link', { name: /编解码工作台/ }).click()
-  await page.getByLabel('输入内容').fill('Blade Forge')
-  await expect(page.getByLabel('转换结果')).not.toHaveValue('')
+  await page.getByRole('link', { name: /工作流配置/ }).click()
+  await expect(page.getByRole('button', { name: '需求分派与通知' })).toBeVisible()
 })
 
 test('hero action leads to the experiment unit section', async ({ page }) => {
@@ -34,8 +34,38 @@ test('hero action leads to the experiment unit section', async ({ page }) => {
   await expect(page.locator('#experiments')).toBeInViewport()
 })
 
+test('键盘筛选实验单元，切换主题时保留选择和统一的卡片尺寸', async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(window, 'WebGL2RenderingContext', { value: undefined }))
+  await page.goto('/#experiments')
+  const filters = page.getByRole('group', { name: '筛选实验单元' })
+  const titles = page.locator('#experiments h3')
+  const cards = page.locator('#experiments .experiment-card')
+  const visualTitles = studios.map(unit => unit.title)
+  const toolTitles = utilities.map(unit => unit.title)
+  const allTitles = [...visualTitles, ...toolTitles]
+  await expect(titles).toHaveText(allTitles)
+  const size = await cards.first().evaluate(card => [card.clientWidth, card.clientHeight])
+  async function expectCardSizes(count: number) {
+    const sizes = await cards.evaluateAll(cards => cards.map(card => [card.clientWidth, card.clientHeight]))
+    expect(sizes).toEqual(Array(count).fill(size))
+  }
+  await expectCardSizes(allTitles.length)
+  const tools = filters.getByRole('button', { name: '实用工具' })
+  await tools.press('Enter')
+  await expect(tools).toHaveAttribute('aria-pressed', 'true')
+  await expect(titles).toHaveText(toolTitles)
+  await page.getByRole('button', { name: '切换到明亮主题' }).press('Space')
+  await expect(tools).toHaveAttribute('aria-pressed', 'true')
+  await expectCardSizes(toolTitles.length)
+  await filters.getByRole('button', { name: '视觉实验' }).press('Space')
+  await expect(titles).toHaveText(visualTitles)
+  await expectCardSizes(visualTitles.length)
+  await filters.getByRole('button', { name: '全部' }).press('Enter')
+  await expectCardSizes(allTitles.length)
+})
+
 test('炉印随导航尺寸变化，减少动态时聚焦只点亮台面', async ({ page, isMobile }) => {
-  await page.goto('/tools/codec')
+  await page.goto('/tools/brief')
   const brand = page.getByRole('link', { name: 'Blade Forge', exact: true })
   const mark = brand.locator('[data-forge-mark]')
   const blade = mark.locator('[data-blade-symbol]')
@@ -55,12 +85,13 @@ test('炉印随导航尺寸变化，减少动态时聚焦只点亮台面', async
 })
 
 test('刷新工具页会创建新会话，未知单元返回 404', async ({ page }) => {
-  await page.goto('/tools/codec')
-  await page.getByLabel('输入内容').fill('Blade Forge')
-  await expect(page.getByLabel('转换结果')).not.toHaveValue('')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/tools/skyline')
+  const palette = page.getByRole('button', { name: '蓝调时刻' })
+  await palette.click()
+  await expect(palette).toHaveAttribute('aria-pressed', 'true')
   await page.reload()
-  await expect(page.getByLabel('输入内容')).toHaveValue('')
-  await expect(page.getByLabel('转换结果')).toHaveValue('')
+  await expect(palette).toHaveAttribute('aria-pressed', 'false')
   const missing = await page.request.get('/tools/missing')
   expect(missing.status()).toBe(404)
 })

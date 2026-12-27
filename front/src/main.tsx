@@ -8,10 +8,11 @@ import './styles/components.css'
 
 const Home = lazy(() => import('./views/HomePage'))
 const Studio = lazy(() => import('./views/StudioView'))
+const Study = lazy(() => import('./views/StudyView'))
 const tools = {
-  codec: lazy(() => import('./views/CodecView')),
-  'json-diff': lazy(() => import('./views/JsonDiffView')),
   brief: lazy(() => import('./views/BriefView')),
+  'ask-data': lazy(() => import('./views/AskDataView')),
+  workflow: lazy(() => import('./views/WorkflowView')),
 }
 
 function App() {
@@ -20,6 +21,7 @@ function App() {
   const unit = siteConfig.units.find(item => item.to === path)
   if (!unit) return <a href="/">返回首页</a>
   if (!('description' in unit)) return <Studio unit={unit} />
+  if (unit.id === 'vocabulary' || unit.id === 'kana') return <Study unit={unit.id} />
   const Tool = tools[unit.id]
   return <Tool />
 }

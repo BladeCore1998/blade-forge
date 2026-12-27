@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { siteConfig } from '../src/config/site'
 
 test('capture launch views for visual review', async ({ page }, testInfo) => {
   const suffix = testInfo.project.name
@@ -8,11 +9,8 @@ test('capture launch views for visual review', async ({ page }, testInfo) => {
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   await page.screenshot({ path: `output/playwright/home-${suffix}.png`, fullPage: true })
 
-  await page.goto('/tools/codec')
-  await page.screenshot({ path: `output/playwright/codec-${suffix}.png`, fullPage: true })
-
-  await page.goto('/tools/json-diff')
-  await page.getByLabel('左侧 JSON').fill('{"status":"ready","items":[1,2]}')
-  await page.getByLabel('右侧 JSON').fill('{"status":"running","items":[1,3,5]}')
-  await page.screenshot({ path: `output/playwright/json-diff-${suffix}.png`, fullPage: true })
+  await page.getByRole('button', { name: '切换到明亮主题' }).click()
+  const experiments = page.locator('#experiments')
+  await expect(experiments.locator('.experiment-card')).toHaveCount(siteConfig.units.length)
+  await experiments.screenshot({ path: `output/playwright/experiments-light-${suffix}.png` })
 })

@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
+import { siteConfig } from '../src/config/site'
 
-for (const path of ['/', '/tools/codec', '/tools/json-diff', '/tools/brief']) {
+for (const path of ['/', ...siteConfig.units.map(unit => unit.to)]) {
   test(`shows the shared compliance footer on ${path}`, async ({ page }) => {
     await page.goto(path)
 

@@ -1,10 +1,7 @@
 export type Ink = readonly [string, string, string]
-export type Point = { x: number; y: number }
+type Point = { x: number; y: number }
 export type Frame = {
   ctx: CanvasRenderingContext2D
-  width: number
-  height: number
-  ink: Ink
   time: number
   position: Point
   seed: number
@@ -13,7 +10,7 @@ export type Frame = {
 
 export const tau = Math.PI * 2
 
-// 每一帧用相同种子定位星尘，暂停调色时保留原构图。
+// 每一帧使用相同的随机种子，暂停调色时保留原构图。
 export function randomSource(seed: number) {
   let state = seed
   return () => {
@@ -37,30 +34,6 @@ export function flare(ctx: CanvasRenderingContext2D, x: number, y: number, size:
   ctx.fillStyle = '#fff'
   ctx.globalAlpha = .88
   ctx.beginPath()
-  ctx.moveTo(x - size, y)
-  for (let i = 0; i < 4; i++) {
-    const a = Math.PI * (1.5 + i * .5)
-    ctx.quadraticCurveTo(x, y, x + Math.cos(a) * size, y + Math.sin(a) * size)
-  }
+  ctx.arc(x, y, Math.max(.8, size * .23), 0, tau)
   ctx.fill()
-  ctx.fillRect(x - .8, y - .8, 1.6, 1.6)
-}
-
-export function sky(frame: Frame) {
-  const { ctx, seed, width, height, time, ink } = frame
-  ctx.globalAlpha = 1
-  ctx.globalCompositeOperation = 'source-over'
-  ctx.fillStyle = '#04050c'
-  ctx.fillRect(0, 0, width, height)
-  ctx.globalCompositeOperation = 'lighter'
-  const rand = randomSource(seed * 53)
-  for (let i = 0; i < width * height / 520; i++) {
-    const x = rand() * width, y = rand() * height
-    const size = .4 + rand() ** 5 * 1.35
-    if (i % 96 === 0) flare(ctx, x, y, size * 6, ink[1])
-    ctx.fillStyle = i % 3 === 0 ? ink[0] : '#d0dfff'
-    ctx.globalAlpha = .08 + rand() * (.48 + .18 * Math.sin(time * 2 + i))
-    ctx.fillRect(x, y, size, size)
-  }
-  ctx.globalAlpha = 1
 }

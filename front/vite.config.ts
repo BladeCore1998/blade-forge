@@ -37,13 +37,33 @@ function pages(): Plugin {
 
 export default defineConfig(({ mode }) => {
   const { API_ORIGIN } = loadEnv(mode, process.cwd(), 'API_')
-  const proxy = { '/api/': API_ORIGIN || 'http://127.0.0.1:8000' }
+  const upstream = API_ORIGIN || 'http://127.0.0.1:8000'
+  const proxy = {
+    '/api/': upstream,
+    '^/(studios|vocabulary|kana|resources)/': upstream,
+    '^/(beian-icon\\.png|eclipse(-day)?\\.webp|favicon\\.svg|forge\\.(glb|png))(\\?|$)': upstream,
+  }
   return {
     appType: 'mpa',
+    publicDir: false,
     plugins: [react(), pages()],
+    // 查看器仍由首页按需加载，业务代码更新时可复用 Three.js 的浏览器缓存。
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            if (id.includes('/node_modules/three/')) return id.endsWith('/three.core.js') ? 'three-core' : 'three-viewer'
+          },
+        },
+      },
+    },
     // 避免开发环境首次导出时重新优化依赖并刷新当前简报会话。
     optimizeDeps: { include: ['docx'] },
-    server: { host: '127.0.0.1', port: 3000, strictPort: true, proxy },
+    server: {
+      host: '127.0.0.1', port: 3000, strictPort: true, proxy,
+      // Windows 下载 Word 时临时文件被浏览器独占，监听它会让开发服务器因 EBUSY 退出。
+      watch: { ignored: ['**/test-results/**', '**/output/**', '**/*.crdownload'] },
+    },
     preview: { host: '127.0.0.1', port: 3000, strictPort: true, proxy },
   }
 })

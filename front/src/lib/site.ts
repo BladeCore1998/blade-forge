@@ -4,7 +4,7 @@ export const fallbackSite = {
   email: siteConfig.email,
   tagline: siteConfig.tagline,
   biography:
-    '系统架构设计师，计算机科学硕士。专注于 AI Agent Engineering、新兴技术与商业系统，持续构建能够被验证并投入真实使用的全栈产品。',
+    '系统架构设计师，计算机硕士。专注于 AI 智能体的工程化应用，擅长业务系统的架构设计与全栈开发。',
 }
 export type Site = typeof fallbackSite
 
