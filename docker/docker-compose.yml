@@ -2,7 +2,7 @@ name: blade-forge-app
 
 services:
   api:
-    image: ${IMAGE_PREFIX:-ghcr.io/bladecore1998/blade-forge}/backend:${IMAGE_TAG:?set IMAGE_TAG in docker/.env}
+    image: ${IMAGE_PREFIX:-ghcr.io/bladecore1998/blade-forge}/${BACKEND_IMAGE_NAME:-backend}:${IMAGE_TAG:?set IMAGE_TAG in docker/.env}
     restart: unless-stopped
     environment:
       SITE_TAGLINE: ${SITE_TAGLINE:-}
@@ -46,7 +46,7 @@ services:
       retries: 6
 
   front:
-    image: ${IMAGE_PREFIX:-ghcr.io/bladecore1998/blade-forge}/front:${IMAGE_TAG:?set IMAGE_TAG in docker/.env}
+    image: ${IMAGE_PREFIX:-ghcr.io/bladecore1998/blade-forge}/${FRONT_IMAGE_NAME:-front}:${IMAGE_TAG:?set IMAGE_TAG in docker/.env}
     restart: unless-stopped
     networks:
       common:

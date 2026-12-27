@@ -29,6 +29,9 @@ permissions:
 
 env:
   TCR_REGISTRY: ccr.ccs.tencentyun.com
+  TCR_FRONT: blade-forge-front
+  # 与腾讯云中已创建的仓库同名。
+  TCR_BACKEND: blade-forge-backed
 
 jobs:
   verify:
@@ -130,10 +133,12 @@ jobs:
           password: ${{ secrets.TCR_PASSWORD }}
       - uses: docker/metadata-action@v6
         id: meta
+        env:
+          TCR_IMAGE: ${{ matrix.image == 'front' && env.TCR_FRONT || env.TCR_BACKEND }}
         with:
           images: |
             ghcr.io/${{ github.repository }}/${{ matrix.image }}
-            ${{ needs.verify.outputs.tcr_prefix && format('{0}/{1}', needs.verify.outputs.tcr_prefix, matrix.image) || '' }}
+            ${{ needs.verify.outputs.tcr_prefix && format('{0}/{1}', needs.verify.outputs.tcr_prefix, env.TCR_IMAGE) || '' }}
           flavor: latest=false
           tags: |
             type=raw,value=${{ needs.verify.outputs.tag }}
@@ -163,12 +168,16 @@ jobs:
         env:
           IMAGE_TAG: ${{ needs.verify.outputs.tag }}
           TCR_PREFIX: ${{ needs.verify.outputs.tcr_prefix }}
+          FRONT_IMAGE_NAME: ${{ needs.verify.outputs.tcr_prefix && env.TCR_FRONT || 'front' }}
+          BACKEND_IMAGE_NAME: ${{ needs.verify.outputs.tcr_prefix && env.TCR_BACKEND || 'backend' }}
         run: |
           echo "更新 docker/.env" >> "$GITHUB_STEP_SUMMARY"
           echo '~~~dotenv' >> "$GITHUB_STEP_SUMMARY"
           echo "IMAGE_TAG=$IMAGE_TAG" | tee -a "$GITHUB_STEP_SUMMARY" "$GITHUB_OUTPUT"
           echo "IMAGE_PREFIX=${TCR_PREFIX:-ghcr.io/${GITHUB_REPOSITORY,,}}" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "FRONT_IMAGE_NAME=$FRONT_IMAGE_NAME" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "BACKEND_IMAGE_NAME=$BACKEND_IMAGE_NAME" | tee -a "$GITHUB_STEP_SUMMARY"
           echo '~~~' >> "$GITHUB_STEP_SUMMARY"
           if [[ -n "$TCR_PREFIX" ]]; then
-            echo "GHCR 备用前缀为 ghcr.io/${GITHUB_REPOSITORY,,}" | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "GHCR 备用前缀为 ghcr.io/${GITHUB_REPOSITORY,,}，仓库名为 front 和 backend。" | tee -a "$GITHUB_STEP_SUMMARY"
           fi
