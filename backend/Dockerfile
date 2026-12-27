@@ -14,6 +14,7 @@ WORKDIR /srv
 ENV PATH="/srv/.venv/bin:$PATH" PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 COPY --from=build /srv/.venv ./.venv
 COPY app ./app
+RUN mkdir -p /srv/data && chown 10001:10001 /srv/data
 USER 10001:10001
 EXPOSE 8000
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
