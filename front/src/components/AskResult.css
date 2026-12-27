@@ -1,0 +1,46 @@
+.ask-select-hint { color: var(--muted); }
+.ask-bars > div { position: relative; padding: 6px 8px; border-radius: 6px; }
+.ask-bars > div:is(:hover, :focus-within) { background: var(--field); }
+.ask-bars > div:has(button[aria-pressed=true]) { background: var(--tint); }
+.ask-bars > div button { justify-content: flex-start; text-align: left; }
+.ask-bars > div button::after { content: ''; position: absolute; inset: 0; z-index: 1; }
+.ask-bars button[aria-pressed=true] { color: var(--accent); }
+.ask-bars > div button:focus-visible { outline-offset: 1px; }
+.ask-result .ask-bars { gap: 7px; }
+.ask-drill {
+  margin-top: 18px;
+  background: var(--field);
+  padding: 13px 16px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.ask-drill > div { display: flex; align-items: center; gap: 7px 12px; flex-wrap: wrap; }
+.ask-drill > div + div { margin-top: 10px; gap: 7px; }
+.ask-drill select {
+  min-height: 32px;
+  background: var(--editor);
+  color: var(--label);
+  padding-inline: 8px;
+  border-radius: 6px;
+  font-size: inherit;
+}
+.ask-drill strong { font-size: 15px; color: var(--ink); }
+.ask-drill > div:first-child button { color: var(--accent); margin-left: auto; min-height: 30px; }
+.ask-drill > div > span { font-size: 12px; color: var(--muted); }
+.ask-drill > div + div > span { margin-right: 4px; }
+.ask-drill > div + div button {
+  border: 1px solid var(--control-border);
+  padding: 5px 12px;
+  background: var(--panel);
+}
+.ask-drill > div + div button:is(:hover,:focus-visible) { background: var(--tint); border-color: var(--edge); }
+@container (width < 465px) {
+  .ask-drill { padding: 10px; }
+  .ask-drill > div { gap: 6px; }
+  .ask-drill > div:first-child strong { flex: 1 0 auto; text-align: right; }
+  .ask-drill > div:first-child span { flex: 1 0 50%; }
+  .ask-drill > div + div span { width: 100%; }
+  .ask-drill > div + div button { padding-inline: 8px; font-size: 12px; }
+}

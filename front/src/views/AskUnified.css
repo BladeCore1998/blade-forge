@@ -1,0 +1,79 @@
+.au-quick, .au-access, .amx header, .amx-notes h3, .au-route summary, .aq-more {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+}
+.au-access { grid-column: 1/-1; font-size: 13px; overflow-wrap: anywhere; }
+.au-access button, .au-fields header button { color: var(--accent); }
+.au-quick { margin-top: 12px; }
+.au-quick button, .aq-more button {
+  text-align: left; padding: 6px 9px; font-size: 12px; background: var(--field); border: 1px solid var(--line);
+}
+.aq-builder .aq-more { display: flex; gap: 7px; }
+.aq-more button[aria-pressed=true] { background: var(--tint); border-color: var(--edge); color: var(--accent); }
+.au-fields section { padding: 14px 0; }
+.au-fields section code { font: 12px var(--font-mono); color: var(--muted); overflow-wrap: anywhere; }
+.au-fields section button { display: flex; width: 100%; justify-content: space-between; border-bottom: 1px solid var(--line); padding: 8px 0; }
+.au-fields section small { color: var(--muted); overflow-wrap: anywhere; }
+.au-route { color: var(--muted); font-size: 12px; margin-block: 10px; }
+.au-route summary { color: var(--accent); cursor: pointer; width: fit-content; }
+.au-route summary span { color: var(--muted); }
+.au-route[open] summary svg:last-child { transform: rotate(180deg); }
+.au-route div { padding: 9px 0; }
+.au-route code { display: inline-block; background: var(--field); padding: 2px 6px; margin: 2px; overflow-wrap: anywhere; max-width: 100%; }
+.au-related { margin-bottom: 18px; }
+.au-make-report { display: inline-flex; gap: 6px; align-items: center; padding: 6px 10px; border-radius: 6px; color: var(--accent); border: 1px solid var(--edge); font-size: 13px; margin-block: 4px 12px; }
+body:has(.au-dialog[open]) { overflow: hidden; }
+.au-dialog { width: min(1080px, 95vw); max-width: none; max-height: 92dvh; padding: 0 22px 20px; background: var(--panel); color: var(--label); border: 1px solid var(--control-border); border-radius: 15px; overscroll-behavior: contain; }
+.au-dialog::backdrop { background: #050b13ae; backdrop-filter: blur(5px); }
+.au-dialog .rel-top { position: sticky; z-index: 2; top: 0; padding-block: 15px; background: var(--panel); border-bottom: 1px solid var(--line); margin-bottom: 16px; }
+.au-dialog .rel-auth { margin-bottom: 15px; }
+.au-columns { display: grid; grid-template-columns: minmax(0,1fr) 32%; gap: 18px; align-items: start; }
+.au-options { min-width: 0; container-type: inline-size; overflow-wrap: anywhere; }
+.au-options > h3 { margin: 15px 0 8px; }
+.au-dialog .rel-dict { padding: 15px; }
+.au-dialog .rel-fields { max-height: min(55dvh, 490px); }
+.au-dialog .rel-graph { margin-top: 14px; }
+.amx { margin: 20px 0; color: var(--label); font-size: 13px; font-variant-numeric: tabular-nums; }
+.amx header { margin-bottom: 12px; }
+.amx-count { margin-top: 12px; color: var(--muted); font-size: 12px; }
+.amx header span { font-size: 12px; color: var(--muted); margin-right: auto; }
+.amx header button { padding: 5px 9px; border: 1px solid var(--line); font-size: 12px; }
+.amx-cards { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(min(158px, 100%), 1fr)); }
+.amx-cards button { display: grid; justify-content: stretch; gap: 4px; padding: 14px; text-align: left; background: var(--field); border: 1px solid var(--line); border-radius: 10px; font-size: 12px; }
+.amx-cards button[data-active=true] { background: var(--tint); border-color: var(--edge); }
+.amx-cards button strong { font-size: clamp(16px, 2.5cqw, 22px); font-weight: 640; color: var(--ink); overflow-wrap: anywhere; }
+.amx-cards button[data-active=true] strong { color: var(--accent); }
+.amx-cards small { margin-left: 7px; color: var(--muted); font-size: 11px; }
+.amx [data-dir="1"] { color: var(--accent); }
+.amx [data-dir="-1"] { color: var(--danger); }
+.amx-scroll { margin-top: 12px; overflow: auto; max-height: 415px; border: 1px solid var(--line); border-radius: 10px; }
+.amx table { border-collapse: separate; border-spacing: 0; width: 100%; text-align: right; white-space: nowrap; }
+.amx :is(td,th) { padding: 10px 12px; font-weight: 500; border-bottom: 1px solid var(--line); }
+.amx tr:last-child td, .amx tbody tr:last-child th { border-bottom: 0; }
+.amx thead th { position: sticky; top: 0; z-index: 2; background: var(--panel); color: var(--muted); }
+.amx th:first-child { text-align: left; position: sticky; left: 0; z-index: 1; background: var(--panel); border-right: 1px solid var(--line); white-space: normal; min-width: 78px; max-width: 166px; overflow-wrap: anywhere; }
+.amx thead th:first-child { z-index: 3; }
+.amx td { position: relative; }
+.amx td i { position: absolute; top: 6px; right: 0; bottom: 6px; background: var(--accent); opacity: .08; border-radius: 3px; }
+.amx td small { font-size: 11px; display: block; }
+.amx-notes { background: var(--tint); padding: 16px; border-radius: 10px; margin-top: 14px; }
+.amx-notes svg, .amx details summary { color: var(--accent); }
+.amx .amx-notes p, .amx details p { margin-top: 7px; overflow-wrap: anywhere; }
+.amx details { margin-top: 12px; color: var(--muted); }
+.amx details summary { cursor: pointer; width: fit-content; font-size: 12px; }
+@container (width < 560px) {
+  .amx-cards { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .amx-cards button { padding: 10px; }
+  .amx-cards button strong { font-size: clamp(12px,4cqw,16px); }
+  .amx header span { width: 100%; order: 3; }
+  .amx header h3 { margin-right: auto; }
+  .amx :is(td,th) { padding: 8px; font-size: 12px; }
+  .au-quick { gap: 4px; }
+  .au-quick button { justify-content: space-between; width: 100%; }
+}
+@media (max-width: 820px) {
+  .au-columns { grid-template-columns: minmax(0,1fr); }
+  .au-dialog { padding-inline: 12px; }
+  .au-dialog .rel-top h2 { font-size: 13px; }
+  .au-dialog .rel-top button { padding: 6px; }
+  .au-dialog .rel-top > span { display: none; }
+}

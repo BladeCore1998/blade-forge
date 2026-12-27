@@ -1,0 +1,155 @@
+.ask-main .ask-open-data {
+  min-height: 30px;
+  padding: 3px 10px;
+  border: 1px solid var(--edge);
+  border-radius: 7px;
+  color: var(--accent);
+  background: var(--tint);
+  font-size: 13px;
+}
+.ask-main .ask-open-data:hover:not(:disabled) { border-color: var(--accent); }
+.ask-answer-meta .ask-open-data { margin-left: auto; }
+.ask-workspace .ask-welcome p { display: flex; flex-wrap: wrap; gap: 6px 13px; align-items: center; max-width: 100%; }
+body:has(.ask-records[open]) { overflow: hidden; }
+.ask-records {
+  background: var(--panel);
+  color: var(--label);
+  border: 1px solid var(--control-border);
+  width: min(1000px, 94vw);
+  max-width: none;
+  height: min(830px, 92dvh);
+  max-height: none;
+  border-radius: 16px;
+  padding: 0;
+  box-shadow: 0 24px 80px #0004;
+  font-size: 14px;
+  line-height: 1.55;
+  --pad: 24px;
+}
+.ask-records[open] { display: flex; flex-direction: column; }
+.ask-records::backdrop { background: #050b13a3; backdrop-filter: blur(4px); }
+.ask-records header, .ask-records footer, .ard-modes, .ard-modes > div,
+.ard-source, .ard-totals .is-match, .ard-totals .is-warning {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ask-records header { padding: 18px var(--pad); border-bottom: 1px solid var(--line); }
+.ask-records header > span {
+  display: grid;
+  place-items: center;
+  color: var(--accent);
+  background: var(--tint);
+  border-radius: 10px;
+  width: 42px;
+  height: 42px;
+  flex: none;
+}
+.ask-records h2 { font-size: 18px; }
+.ask-records header p, .ard-source, .ask-records .ard-formula { font-size: 12px; color: var(--muted); }
+.ask-records header button { margin-left: auto; width: 34px; height: 34px; flex: none; }
+.ask-records button:hover:not(:disabled) { background: var(--tint); }
+.ard-body { flex: 1; min-height: 0; overflow: auto; padding: 18px var(--pad) 0; overscroll-behavior: contain; }
+.ard-filters { display: grid; grid-template-columns: 1.25fr 1.25fr repeat(3, 1fr) auto; gap: 12px; align-items: end; }
+.ard-filters label { display: grid; gap: 5px; color: var(--muted); font-size: 12px; min-width: 0; }
+.ask-records :is(input,select) {
+  padding: 6px 9px;
+  background: var(--editor);
+  color: var(--ink);
+  border-radius: 7px;
+  border: 1px solid var(--control-border);
+  min-height: 36px;
+  min-width: 0;
+  font-size: 13px;
+  color-scheme: inherit;
+}
+.ard-filters :is(input,select) { width: 100%; }
+.ard-filters > div { display: flex; gap: 6px; align-items: center; }
+.ard-filters button { color: var(--muted); padding: 6px; height: 36px; font-size: 13px; }
+.ard-filters button:last-child { padding-inline: 10px; color: var(--accent); border: 1px solid var(--edge); background: var(--tint); }
+.ard-modes { justify-content: space-between; flex-wrap: wrap; margin-bottom: 14px; }
+.ard-modes > div { background: var(--editor); padding: 3px; border-radius: 8px; border: 1px solid var(--line); gap: 3px; }
+.ard-modes button { color: var(--muted); font-size: 13px; padding: 6px 16px; }
+.ard-modes [aria-pressed=true] { color: var(--accent); background: var(--tint); }
+.ard-scope { color: var(--control); font-size: 13px; }
+.ard-totals {
+  display: grid;
+  grid-template-columns: 1fr 1.55fr 1fr 1fr;
+  margin-top: 16px;
+  padding: 15px 18px;
+  gap: 12px;
+  background: linear-gradient(108deg, var(--tint), var(--field));
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+}
+.ard-totals > div { min-width: 0; display: grid; gap: 3px; }
+.ard-totals span { font-size: 12px; color: var(--muted); }
+.ard-totals strong { font-size: clamp(16px, 2vw, 21px); color: var(--ink); overflow-wrap: anywhere; }
+.ard-check { grid-template-columns: 1.2fr 1.2fr .7fr; }
+.ard-check [role=status] { justify-content: center; font-weight: 600; gap: 7px; }
+.ard-check .is-match { color: var(--mint); }
+.ard-check .is-warning { color: var(--warning); }
+.ask-records .ard-formula { margin-top: 8px; }
+.ard-source { justify-content: space-between; flex-wrap: wrap; margin: 16px 0 9px; gap: 2px 10px; }
+.ard-source code { font: 12px var(--font-mono); color: var(--control); }
+.ard-table table { width: 100%; text-align: left; border-collapse: separate; border-spacing: 0; font-size: 13px; white-space: nowrap; }
+.ard-table :is(th,td) { padding: 8px; border-bottom: 1px solid var(--line); }
+.ard-table th { position: sticky; top: 0; background: var(--surface-raised); color: var(--control); font-size: 12px; font-weight: 500; }
+.ard-table th:first-child { border-radius: 6px 0 0 6px; }
+.ard-table th:last-child { border-radius: 0 6px 6px 0; }
+.ard-table :is(th,td):nth-child(n+5) { text-align: right; }
+.ard-table :is(th,td):last-child { text-align: center; }
+.ard-table td:nth-child(5) { color: var(--ink); font-weight: 600; }
+.ard-table tr:is(:hover,:focus-within) td { background: var(--tint); }
+.ard-table button { color: var(--accent); font-size: 12px; gap: 3px; padding: 4px 7px; }
+.ask-records footer { padding: 12px var(--pad); border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+.ask-records footer span { margin-right: auto; }
+.ask-records footer button { width: 32px; height: 32px; border: 1px solid var(--line); color: var(--control); }
+.ask-records footer input { width: 58px; min-height: 32px; padding: 3px; text-align: center; appearance: textfield; }
+.ask-records footer input::-webkit-inner-spin-button { appearance: none; }
+.ask-records .ard-state { padding: 48px 0; text-align: center; color: var(--muted); }
+.ard-state button { color: var(--accent); margin-left: 10px; padding: 6px; }
+@media (max-width: 985px) {
+  .ask-records { --pad: 16px; }
+  .ard-filters { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+  .ard-filters label { grid-column: span 2; }
+  .ard-filters label:nth-child(-n+2) { grid-column: span 3; }
+  .ard-filters > div { grid-column: 1 / -1; justify-self: end; }
+  .ard-filters button { height: 32px; }
+  .ard-totals { margin-top: 10px; }
+  .ard-table :is(td,th) { padding-inline: 4px; }
+}
+@media (max-width: 760px) {
+  .ask-records { margin: auto 0 0; width: 100%; height: 95dvh; border-radius: 16px 16px 0 0; --pad: 14px; }
+  .ask-records header { padding-block: 12px; }
+  .ask-records header > span { display: none; }
+  .ask-records h2 { font-size: 16px; }
+  .ard-body { padding-top: 12px; }
+  .ard-modes > div { width: 100%; }
+  .ard-modes button { flex: 1; padding: 7px 0; font-size: 12px; }
+  .ard-modes select { width: 100%; }
+  .ard-filters input { padding: 4px; }
+  .ard-totals { grid-template-columns: 1fr 1fr; gap: 10px 6px; padding: 10px; }
+  .ard-totals strong { font-size: clamp(13px, 3.7vw, 16px); }
+  .ard-check [role=status] { grid-column: 1 / -1; justify-content: flex-start; font-size: 13px; }
+  .ard-source { margin-top: 12px; }
+  .ard-table table, .ard-table tbody { display: block; }
+  .ard-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .ard-table tr { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); margin-bottom: 10px; padding: 12px; gap: 8px 4px; border-radius: 9px; border: 1px solid var(--line); }
+  .ard-table td { border: none; padding: 0; }
+  .ard-table td:first-child { grid-column: span 3; font-weight: 600; color: var(--ink); align-self: center; }
+  .ard-table td:last-child { grid-area: 1 / 4; justify-self: end; }
+  .ard-table td:nth-child(4) { grid-column: span 2; }
+  .ard-table tr td[data-name] { grid-column: span 2; text-align: left; }
+  .ard-table td[data-name]::before { display: block; content: attr(data-name); font-size: 11px; color: var(--muted); font-weight: normal; }
+  .ard-table tr:is(:hover,:focus-within) td { background: transparent; }
+  .ard-table tr:focus-within { border-color: var(--accent); }
+  .ask-records footer { gap: 5px; font-size: 12px; padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+  .ask-records footer input { width: 44px; }
+}
+@media (max-width: 380px) {
+  .ard-totals { grid-template-columns: 1fr; gap: 4px; }
+  .ard-totals > div:not([role]) { display: flex; justify-content: space-between; align-items: center; gap: 3px; }
+  .ard-totals span { font-size: 11px; }
+  .ask-records footer { font-size: 11px; }
+}
