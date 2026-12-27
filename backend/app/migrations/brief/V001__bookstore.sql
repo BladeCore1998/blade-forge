@@ -1,5 +1,4 @@
 -- 虚构书店交易，金额以分记录。包含多行订单、取消订单、跨月与跨渠道交易。
-PRAGMA foreign_keys = ON;
 CREATE TABLE products (
     id INTEGER PRIMARY KEY,
     category TEXT NOT NULL

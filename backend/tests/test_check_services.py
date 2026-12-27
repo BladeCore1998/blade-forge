@@ -2,6 +2,7 @@ import os
 from unittest.mock import patch
 
 import pytest
+from redis.exceptions import AuthenticationError
 
 from app.check_services import main
 
@@ -38,6 +39,15 @@ def test_redis_uses_the_configured_database(monkeypatch, capsys):
     output = capsys.readouterr().out
     assert "Redis 通过" in output
     assert "private-password" not in output
+
+
+def test_redis_auth_failure_is_distinct_from_unreachable_service(monkeypatch, capsys):
+    monkeypatch.setenv("REDIS_HOST", "cache.test")
+    with patch("redis.Redis", side_effect=AuthenticationError("private details")):
+        assert main() != 0
+    output = capsys.readouterr().out
+    assert "认证失败" in output and "REDIS_USERNAME" in output and "REDIS_PASSWORD" in output
+    assert "private" not in output and "cache.test" not in output
 
 
 def test_mysql_queries_only_a_constant_in_the_selected_database(monkeypatch, capsys):

@@ -8,6 +8,7 @@ import boto3
 import pymysql
 import redis
 from botocore.config import Config
+from pymysql.constants import CLIENT
 from redis.backoff import NoBackoff
 from redis.retry import Retry
 
@@ -50,23 +51,29 @@ def check_redis(host: str) -> None:
             raise ConnectionError
 
 
-def check_mysql(host: str) -> None:
-    with pymysql.connect(
+def mysql_connection(host: str, *, timeout: int = TIMEOUT, migration: bool = False):
+    dedicated = migration and (getenv("MYSQL_MIGRATION_USER") or getenv("MYSQL_MIGRATION_PASSWORD"))
+    return pymysql.connect(
         host=host,
         port=number("MYSQL_PORT", 3306, 1, 65535),
         database=required("MYSQL_DATABASE", "blade_forge"),
-        user=required("MYSQL_USER", "forge"),
-        password=required("MYSQL_PASSWORD"),
-        connect_timeout=TIMEOUT,
-        read_timeout=TIMEOUT,
-        write_timeout=TIMEOUT,
-    ) as connection, connection.cursor() as cursor:
+        user=required("MYSQL_MIGRATION_USER") if dedicated else required("MYSQL_USER", "forge"),
+        password=required("MYSQL_MIGRATION_PASSWORD" if dedicated else "MYSQL_PASSWORD"),
+        client_flag=CLIENT.MULTI_STATEMENTS if migration else 0,
+        connect_timeout=timeout,
+        read_timeout=timeout,
+        write_timeout=timeout,
+    )
+
+
+def check_mysql(host: str) -> None:
+    with mysql_connection(host) as connection, connection.cursor() as cursor:
         cursor.execute("SELECT 1")
         if cursor.fetchone() != (1,):
             raise ConnectionError
 
 
-def check_rustfs(endpoint: str) -> None:
+def rustfs_client(endpoint: str, *, read_timeout: int = TIMEOUT):
     try:
         url = urlsplit(endpoint)
         port = url.port
@@ -77,7 +84,7 @@ def check_rustfs(endpoint: str) -> None:
         or url.username is not None or url.path not in ("", "/") or url.query or url.fragment
     ):
         raise InvalidSetting("RUSTFS_ENDPOINT")
-    client = boto3.client(
+    return boto3.client(
         "s3",
         endpoint_url=endpoint.rstrip("/"),
         aws_access_key_id=required("RUSTFS_ACCESS_KEY"),
@@ -87,11 +94,14 @@ def check_rustfs(endpoint: str) -> None:
             signature_version="s3v4",
             s3={"addressing_style": "path"},
             connect_timeout=TIMEOUT,
-            read_timeout=TIMEOUT,
+            read_timeout=read_timeout,
             retries={"total_max_attempts": 1},
         ),
     )
-    with closing(client):
+
+
+def check_rustfs(endpoint: str) -> None:
+    with closing(rustfs_client(endpoint)) as client:
         bucket = getenv("RUSTFS_BUCKET", "").strip()
         if bucket:
             client.head_bucket(Bucket=bucket)
@@ -117,6 +127,10 @@ def main() -> int:
             check(address)
         except InvalidSetting as exc:
             print(f"{name} 失败（请检查 {exc}）")
+            failed = True
+        except redis.exceptions.AuthenticationError:
+            print("Redis 失败（已连接，认证失败。请核对 REDIS_HOST、REDIS_PORT、"
+                  "REDIS_USERNAME（留空使用 default）和 REDIS_PASSWORD）")
             failed = True
         except Exception as exc:
             # 各驱动的异常正文可能包含连接信息，只显示异常类型。
