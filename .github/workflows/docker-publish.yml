@@ -133,12 +133,8 @@ jobs:
           password: ${{ secrets.TCR_PASSWORD }}
       - uses: docker/metadata-action@v6
         id: meta
-        env:
-          TCR_IMAGE: ${{ matrix.image == 'front' && env.TCR_FRONT || env.TCR_BACKEND }}
         with:
-          images: |
-            ghcr.io/${{ github.repository }}/${{ matrix.image }}
-            ${{ needs.verify.outputs.tcr_prefix && format('{0}/{1}', needs.verify.outputs.tcr_prefix, env.TCR_IMAGE) || '' }}
+          images: ghcr.io/${{ github.repository }}/${{ matrix.image }}
           flavor: latest=false
           tags: |
             type=raw,value=${{ needs.verify.outputs.tag }}
@@ -146,11 +142,17 @@ jobs:
             type=ref,event=tag
             type=semver,pattern={{version}}
       - uses: docker/build-push-action@v7
+        env:
+          TCR_PREFIX: ${{ needs.verify.outputs.tcr_prefix }}
+          TCR_IMAGE: ${{ matrix.image == 'front' && env.TCR_FRONT || env.TCR_BACKEND }}
         with:
           context: ./${{ matrix.image }}
           platforms: ${{ inputs.platforms || 'linux/amd64' }}
           push: true
-          tags: ${{ steps.meta.outputs.tags }}
+          # 腾讯云只推送前后端共用的北京时间标签。
+          tags: |
+            ${{ steps.meta.outputs.tags }}
+            ${{ env.TCR_PREFIX && format('{0}/{1}:{2}', env.TCR_PREFIX, env.TCR_IMAGE, needs.verify.outputs.tag) || '' }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: |
             type=gha,scope=verify-${{ matrix.image }}
