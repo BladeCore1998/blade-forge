@@ -30,8 +30,7 @@ permissions:
 env:
   TCR_REGISTRY: ccr.ccs.tencentyun.com
   TCR_FRONT: blade-forge-front
-  # 与腾讯云中已创建的仓库同名。
-  TCR_BACKEND: blade-forge-backed
+  TCR_BACKEND: blade-forge-backend
 
 jobs:
   verify:

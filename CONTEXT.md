@@ -355,7 +355,7 @@ SQLite 使用 `BEGIN IMMEDIATE`，失败时回滚本次升级。MySQL 使用同�
 
 [镜像发布工作流](./.github/workflows/docker-publish.yml)默认只推送 GHCR。设置仓库变量 `TCR_NAMESPACE` 后，前后端各构建一次，同时推送至 GHCR 和腾讯云 TCR 个人版。腾讯云只推送 12 位北京时间标签（年月日时分）。GHCR 使用相同的时间标签，另保留 `sha-<短提交号>` 和发布版本标签。启用后任一仓库登录或推送失败都会导致本次发布失败。
 
-1. 在[腾讯云容器镜像服务](https://console.cloud.tencent.com/tcr)选择个人版实例，初始化登录密码。单击「登录实例」查看登录指令中的用户名。本项目在命名空间 `blade-forge` 下使用已有的 `blade-forge-front` 和 `blade-forge-backed`，后端仓库名以 `backed` 结尾。详见[个人版快速入门](https://cloud.tencent.com/document/product/1141/63910)。
+1. 在[腾讯云容器镜像服务](https://console.cloud.tencent.com/tcr)选择个人版实例，初始化登录密码。单击「登录实例」查看登录指令中的用户名。确认命名空间 `blade-forge` 下的前端仓库为 `blade-forge-front`，后端仓库为 `blade-forge-backend`。详见[个人版快速入门](https://cloud.tencent.com/document/product/1141/63910)。
 2. 到 GitHub 仓库的 Settings → Secrets and variables → Actions。在 [Secrets](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets) 里新建两个仓库密钥，`TCR_USERNAME` 填个人版登录指令中的账号 ID，`TCR_PASSWORD` 填个人版镜像仓库登录密码。不要填写云 API 密钥或腾讯云网页登录密码。
 3. 最后在 [Variables](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-variables) 里新建仓库变量 `TCR_NAMESPACE`，值为 `blade-forge`。移除该变量即可恢复仅推送 GHCR。
 4. 打开 Actions → Build and Publish Images → Run workflow，选择 `main` 运行。确认两个发布任务都成功，`result` 中的 `IMAGE_PREFIX` 应为 `ccr.ccs.tencentyun.com/blade-forge`。本流程从启用后开始同步新构建，历史版本不会自动补传。
