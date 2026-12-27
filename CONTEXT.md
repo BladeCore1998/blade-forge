@@ -351,6 +351,24 @@ SQLite 使用 `BEGIN IMMEDIATE`，失败时回滚本次升级。MySQL 使用同�
 
 在 `backend/` 运行 `uv run --frozen --env-file .env python -m app.check_services`。地址为空的服务会跳过。至少检查一项且所有已配置服务均通过时退出码为 0。未配置任何地址或有失败时退出码非零。
 
+### 同时发布到 GHCR 和腾讯云个人版
+
+[镜像发布工作流](./.github/workflows/docker-publish.yml)默认只推送 GHCR。设置仓库变量 `TCR_NAMESPACE` 后，前后端各构建一次，同时推送至 GHCR 和腾讯云 TCR 个人版。两个仓库使用同一组北京时间分钟标签和提交标签。启用后任一仓库登录或推送失败都会导致本次发布失败。
+
+1. 在[腾讯云容器镜像服务](https://console.cloud.tencent.com/tcr)选择个人版实例，初始化登录密码。单击「登录实例」查看登录指令中的用户名。新建全局唯一的命名空间，建议在其中预先创建 `front` 和 `backend` 两个私有镜像仓库。详见[个人版快速入门](https://cloud.tencent.com/document/product/1141/63910)。
+2. 到 GitHub 仓库的 Settings → Secrets and variables → Actions。在 [Secrets](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets) 里新建两个仓库密钥，`TCR_USERNAME` 填个人版登录指令中的账号 ID，`TCR_PASSWORD` 填个人版镜像仓库登录密码。不要填写云 API 密钥或腾讯云网页登录密码。
+3. 最后在 [Variables](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-variables) 里新建仓库变量 `TCR_NAMESPACE`。只填命名空间名，不带域名、斜线或镜像名。移除该变量即可恢复仅推送 GHCR。
+4. 打开 Actions → Build and Publish Images → Run workflow，选择 `main` 运行。确认两个发布任务都成功，`result` 中的 `IMAGE_PREFIX` 应为 `ccr.ccs.tencentyun.com/你的命名空间`。本流程从启用后开始同步新构建，历史版本不会自动补传。
+5. 在服务器上用运行 Compose 的账号执行 `docker login ccr.ccs.tencentyun.com`，按提示输入个人版用户名和密码。将同一次 `result` 的 `IMAGE_PREFIX` 和 `IMAGE_TAG` 复制到部署用的 `.env`，保留其余业务配置。仓库密码无需加入项目的 `.env`。
+
+在已有部署的 `docker-compose.yml` 所在目录执行下列命令。先核对前后端地址都指向腾讯云，再拉取和启动。首次部署还需完成下节的网络及网关设置。
+
+```bash
+docker compose config --images
+docker compose pull
+docker compose up -d --wait
+```
+
 ### 容器部署
 
 从仓库根目录操作。按[容器示例](./docker/.env.example)填写 `docker/.env`。[网关](./docker/nginx.conf)默认监听 `127.0.0.1:8000`，把 `/api/`、项目素材和教材请求转发给后端，其余请求交给前端。
