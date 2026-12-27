@@ -82,7 +82,7 @@ jobs:
           docker compose -f docker/docker-compose.yml logs
       - name: 生成统一版本
         id: version
-        run: echo "tag=$(TZ=Asia/Shanghai date '+%Y%m%d%H%M%S')" >> "$GITHUB_OUTPUT"
+        run: echo "tag=$(TZ=Asia/Shanghai date '+%Y%m%d%H%M')" >> "$GITHUB_OUTPUT"
 
   publish:
     name: ${{ matrix.image }}
@@ -132,13 +132,16 @@ jobs:
   result:
     needs: [verify, publish]
     runs-on: ubuntu-latest
+    outputs:
+      IMAGE_TAG: ${{ steps.config.outputs.IMAGE_TAG }}
     steps:
-      - name: 输出部署配置
+      - name: 输出部署配置（IMAGE_TAG=${{ needs.verify.outputs.tag }}）
+        id: config
         env:
           IMAGE_TAG: ${{ needs.verify.outputs.tag }}
         run: |
           echo "更新 docker/.env" >> "$GITHUB_STEP_SUMMARY"
           echo '~~~dotenv' >> "$GITHUB_STEP_SUMMARY"
-          echo "IMAGE_TAG=$IMAGE_TAG" >> "$GITHUB_STEP_SUMMARY"
+          echo "IMAGE_TAG=$IMAGE_TAG" | tee -a "$GITHUB_STEP_SUMMARY" "$GITHUB_OUTPUT"
           echo "IMAGE_PREFIX=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_STEP_SUMMARY"
           echo '~~~' >> "$GITHUB_STEP_SUMMARY"
