@@ -1,0 +1,17 @@
+# 使用公共网关时只发布网关端口，保留原有服务别名。
+services:
+  api:
+    ports: !reset []
+    networks:
+      default:
+        aliases: [blade-forge-api]
+  front:
+    ports: !reset []
+    networks:
+      default:
+        aliases: [blade-forge-front]
+
+networks:
+  default:
+    external: true
+    name: blade-forge-common

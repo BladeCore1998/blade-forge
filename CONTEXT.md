@@ -337,7 +337,7 @@ SQLite 使用 `BEGIN IMMEDIATE`，失败时回滚本次升级。MySQL 使用同�
 
 [资源服务](./backend/app/resources.py)核对 `blade-forge/resources/v1/manifest.json` 的 SHA-256，再按清单限制对象路径，校验每个对象的内容。清单键相对版本前缀，每项包含 `bytes`、`mime` 和 `sha256`。更新时先上传并核对新版本，在同一版本中放置新清单，再同步调整服务的 `PREFIX` 和 `MANIFEST_SHA256`。服务端使用有界内存缓存，支持 HEAD、单段 Range 与 ETag。完整内容校验通过后，大于 64 KiB 的响应按每块最多 64 KiB 发送。存储失联时未缓存的素材不可用，学习页提供重试，首页仍显示内置资料。
 
-开发和预览使用 [Vite 代理](./front/vite.config.ts)，容器使用 [Nginx 网关](./docker/nginx.conf)。单独启动静态文件服务器无法加载 RustFS 素材。新增根目录文件或一级素材目录时同时更新这两处路由和后端公开路径。
+开发和预览使用 [Vite 代理](./front/vite.config.ts)，独立部署使用[前端 Nginx](./front/nginx.conf)，公共部署使用 [Nginx 网关](./docker/nginx.conf)。单独启动静态文件服务器无法加载 RustFS 素材。新增根目录文件或一级素材目录时同时更新这三处路由和后端公开路径。
 
 ### 外部服务
 
@@ -361,7 +361,7 @@ SQLite 使用 `BEGIN IMMEDIATE`，失败时回滚本次升级。MySQL 使用同�
 4. 打开 Actions → Build and Publish Images → Run workflow，选择 `main` 运行。确认两个发布任务都成功，`result` 中的 `IMAGE_PREFIX` 应为 `ccr.ccs.tencentyun.com/blade-forge`。本流程从启用后开始同步新构建，历史版本不会自动补传。
 5. 服务器使用最新的 [docker-compose.yml](./docker/docker-compose.yml)。将同一次 `result` 的 `IMAGE_PREFIX`、`FRONT_IMAGE_NAME`、`BACKEND_IMAGE_NAME` 和 `IMAGE_TAG` 复制到部署用的 `.env`，保留其余业务配置。公有仓库可匿名拉取。若切换为私有，先用运行 Compose 的账号执行 `docker login ccr.ccs.tencentyun.com`，仓库密码无需写入项目的 `.env`。
 
-在已有部署的 `docker-compose.yml` 所在目录执行下列命令。先核对前后端地址都指向腾讯云，再拉取和启动。首次部署还需完成下节的网络及网关设置。
+在独立部署的 `docker-compose.yml` 所在目录执行下列命令。先核对前后端地址都指向腾讯云，再拉取和启动。保留公共网关时请按下节叠加共享网络配置。
 
 ```bash
 docker compose config --images
@@ -371,12 +371,31 @@ docker compose up -d --wait
 
 ### 容器部署
 
-从仓库根目录操作。按[容器示例](./docker/.env.example)填写 `docker/.env`。[网关](./docker/nginx.conf)默认监听 `127.0.0.1:8000`，把 `/api/`、项目素材和教材请求转发给后端，其余请求交给前端。
+从仓库根目录操作。按[容器示例](./docker/.env.example)填写 `docker/.env`。默认只启动前后端，Compose 自动创建项目网络。外部服务填写容器能访问的地址。
 
-1. 运行 `docker compose -f docker/docker-compose.common.yml up -d --wait` 创建公共网络并启动网关。连接外部服务时直接填写地址。使用自带服务时在 `up` 前加对应的 `--profile redis`、`--profile mysql` 或 `--profile rustfs`，设置凭据，并在后端配置中分别使用 `redis`、`mysql`、`http://rustfs:9000`。
-2. 使用已发布镜像时设置 `IMAGE_TAG`，运行 `docker compose -f docker/docker-compose.yml up -d --pull always --wait`。本地构建保留 `IMAGE_TAG=local`，运行 `docker compose -f docker/docker-compose.yml -f docker/docker-compose.build.yml up -d --build --pull never --wait`。
-3. 运行 `docker compose -f docker/docker-compose.yml exec -T api python -m app.check_services` 检查容器实际加载的连接配置。更新配置后先重新执行第 2 步。
-4. 停止时先运行 `docker compose -f docker/docker-compose.yml down`，再按需运行 `docker compose -f docker/docker-compose.common.yml --profile "*" down`，保留数据卷。
+| 入口 | 默认宿主机地址 | `docker/.env` 配置 |
+| --- | --- | --- |
+| 网站和同源 API | `http://127.0.0.1:3000` | `FRONT_BIND_IP`、`FRONT_PORT` |
+| 后端直连 | `http://127.0.0.1:8000/api/v1/ready` | `BACKEND_BIND_IP`、`BACKEND_PORT` |
+
+[前端 Nginx](./front/nginx.conf)将 `/api/`、项目素材和教材转发至 `api:8000`。修改宿主机端口后重新执行启动命令即可。使用[宿主机反向代理](./deploy/nginx.conf.example)时将上游指向前端端口。旧版纯静态前端镜像需要更新或重新构建才能独立代理请求。
+
+- 已发布镜像设置 `IMAGE_TAG`，运行 `docker compose -f docker/docker-compose.yml up -d --pull always --wait`。
+- 本地构建保留 `IMAGE_TAG=local`，运行 `docker compose -f docker/docker-compose.yml -f docker/docker-compose.build.yml up -d --build --pull never --wait`。
+- 配置外部服务后，运行 `docker compose -f docker/docker-compose.yml exec -T api python -m app.check_services` 检查连接。停止应用使用 `docker compose -f docker/docker-compose.yml down`，保留数据卷。
+
+#### 可选的公共网关
+
+保留原有网关或使用自带的 Redis、MySQL、RustFS 时，先启动公共服务，再为应用叠加[共享网络配置](./docker/docker-compose.shared.yml)。此时只发布 `GATEWAY_BIND_IP:GATEWAY_PORT`（默认 `127.0.0.1:8000`），前后端不单独发布端口。
+
+```bash
+docker compose -f docker/docker-compose.common.yml up -d --wait
+docker compose -f docker/docker-compose.yml -f docker/docker-compose.shared.yml up -d --wait
+```
+
+使用自带服务时在第一条命令的 `up` 前加对应的 `--profile redis`、`--profile mysql` 或 `--profile rustfs`，设置凭据，并在后端配置中分别使用 `redis`、`mysql`、`http://rustfs:9000`。停止时先用第二条命令的文件组合执行 `down`，再按需运行 `docker compose -f docker/docker-compose.common.yml --profile "*" down`。
+
+从公共网关切换到独立部署时，若原网关仍占用 8000，先将 `BACKEND_PORT` 改为其他空闲端口。公共网络中的服务名也需换成独立网络可访问的地址。
 
 ## 验证
 

@@ -3,7 +3,8 @@ server {
   server_name example.com;
 
   location / {
-    proxy_pass http://127.0.0.1:8000;
+    # 独立部署时与 FRONT_PORT 一致，使用公共网关时改为 GATEWAY_PORT。
+    proxy_pass http://127.0.0.1:3000;
     proxy_set_header Host $host;
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
     proxy_set_header X-Forwarded-Proto $scheme;

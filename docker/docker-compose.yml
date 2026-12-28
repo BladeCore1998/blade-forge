@@ -36,9 +36,8 @@ services:
       RUSTFS_BUCKET: ${RUSTFS_BUCKET:-}
     volumes:
       - workflow-data:/srv/data
-    networks:
-      common:
-        aliases: [blade-forge-api]
+    ports:
+      - "${BACKEND_BIND_IP:-127.0.0.1}:${BACKEND_PORT:-8000}:8000"
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/ready', timeout=3)"]
       interval: 10s
@@ -48,9 +47,8 @@ services:
   front:
     image: ${IMAGE_PREFIX:-ghcr.io/bladecore1998/blade-forge}/${FRONT_IMAGE_NAME:-front}:${IMAGE_TAG:?set IMAGE_TAG in docker/.env}
     restart: unless-stopped
-    networks:
-      common:
-        aliases: [blade-forge-front]
+    ports:
+      - "${FRONT_BIND_IP:-127.0.0.1}:${FRONT_PORT:-3000}:3000"
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/"]
       interval: 10s
@@ -59,8 +57,3 @@ services:
 
 volumes:
   workflow-data:
-
-networks:
-  common:
-    external: true
-    name: blade-forge-common

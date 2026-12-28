@@ -63,10 +63,19 @@ jobs:
           tags: blade-forge/front:check
           cache-from: type=gha,scope=verify-front
           cache-to: type=gha,mode=max,scope=verify-front
-      - name: 验证网关、页面和 API
+      - name: 验证独立部署和自定义端口
+        env:
+          FRONT_PORT: "13000"
+          BACKEND_PORT: "18000"
+        run: |
+          docker compose -f docker/docker-compose.yml up -d --pull never --wait
+          curl -fsS "http://127.0.0.1:${BACKEND_PORT}/api/v1/ready"
+          python3 deploy/smoke.py "http://127.0.0.1:${FRONT_PORT}" --without-storage
+          docker compose -f docker/docker-compose.yml down
+      - name: 验证公共网关、页面和 API
         run: |
           docker compose -f docker/docker-compose.common.yml up -d --wait
-          docker compose -f docker/docker-compose.yml up -d --pull never --wait
+          docker compose -f docker/docker-compose.yml -f docker/docker-compose.shared.yml up -d --pull never --wait
           python3 deploy/smoke.py --without-storage
       - uses: actions/setup-node@v6
         with:
